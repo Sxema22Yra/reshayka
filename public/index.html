@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f8ff">
+  <title>Решайка — твой помощник в учёбе</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#"><span class="brand-icon">🎓</span><span>решайка</span></a>
+  <nav><a href="#catalog">Учебники</a><a href="#solver">Решатель</a><a href="#about">О проекте</a></nav>
+  <span class="free-pill">Бесплатно</span>
+</header>
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow">ТВОЙ ПОМОЩНИК С 5 ПО 11 КЛАСС</span>
+      <h1>Учись. Решай.<br><span>Побеждай!</span></h1>
+      <p>Находи задания, разбирай решения по шагам и учись понимать, а не просто списывать.</p>
+      <a class="primary-btn" href="#catalog">Найти учебник <span>→</span></a>
+      <div class="hero-note">✓ Без регистрации &nbsp; ✓ Просто и понятно</div>
+    </div>
+    <div class="hero-art"><div class="sun"></div><div class="book book-one">А + В = ?</div><div class="book book-two">√x</div><div class="student">🧑‍🎓</div><div class="bubble">У тебя получится!</div></div>
+  </section>
+
+  <section class="section" id="catalog">
+    <div class="section-heading"><div><span class="eyebrow">БЫСТРЫЙ СТАРТ</span><h2>Выбери свой класс</h2></div><p>Начни с нужного предмета</p></div>
+    <div class="grades" id="grades">
+      <button class="grade active" data-grade="5">5</button><button class="grade" data-grade="6">6</button><button class="grade" data-grade="7">7</button><button class="grade" data-grade="8">8</button><button class="grade" data-grade="9">9</button><button class="grade" data-grade="10">10</button><button class="grade" data-grade="11">11</button>
+    </div>
+    <div class="subjects" id="subjects">
+      <button class="subject active" data-subject=""><span>📚</span><b>Все предметы</b></button>
+      <button class="subject" data-subject="Математика"><span>➗</span><b>Математика</b></button>
+      <button class="subject" data-subject="Алгебра"><span>📐</span><b>Алгебра</b></button>
+      <button class="subject" data-subject="Геометрия"><span>📏</span><b>Геометрия</b></button>
+      <button class="subject" data-subject="Русский язык"><span>🔤</span><b>Русский язык</b></button>
+      <button class="subject" data-subject="Физика"><span>⚡</span><b>Физика</b></button>
+      <button class="subject" data-subject="Биология"><span>🌿</span><b>Биология</b></button>
+    </div>
+    <div class="search-wrap"><span>⌕</span><input id="search" placeholder="Найти учебник, автора или номер задания..."><button id="searchBtn">Найти</button></div>
+    <div class="result-heading"><h3 id="catalogTitle">Учебники — 5 класс</h3><span id="catalogCount"></span></div>
+    <div class="book-grid" id="books"><div class="loading">Загружаем каталог…</div></div>
+    <p class="demo-warning">В стартовом каталоге показаны демонстрационные записи. Они не являются реальными учебниками. Настоящие издания добавляются с проверкой автора, издательства и года.</p>
+    <div id="searchResults" class="search-results"></div>
+  </section>
+
+  <section class="solver-section" id="solver">
+    <div class="solver-intro"><span class="eyebrow">УМНЫЙ ПОМОЩНИК</span><h2>Разберём задачу вместе</h2><p>Введи условие — ИИ подготовит решение в школьном формате или объяснит его простыми словами.</p></div>
+    <div class="solver-card">
+      <div class="solver-controls">
+        <label>Класс<select id="solverGrade"><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select></label>
+        <label>Предмет<select id="solverSubject"><option>Математика</option><option>Алгебра</option><option>Геометрия</option><option>Русский язык</option><option>Физика</option><option>Биология</option></select></label>
+      </div>
+      <div class="mode-switch"><button class="mode active" data-mode="school">Как записать в тетрадь</button><button class="mode" data-mode="explain">Объясни решение</button></div>
+      <textarea id="taskInput" rows="4" placeholder="Например: Реши уравнение 3x + 7 = 22"></textarea>
+      <button class="primary-btn solve-btn" id="solveBtn">Решить задание <span>✦</span></button>
+      <div id="solution" class="solution hidden"></div>
+      <p class="fine-print">Ответ ИИ может содержать ошибки. Новые решения помечаются как непроверенные, пока их не проверит редактор.</p>
+    </div>
+  </section>
+
+  <section class="about" id="about"><div><span class="eyebrow">НАША ЦЕЛЬ</span><h2>Не просто ответ.<br>Понимание темы.</h2></div><p>«Решайка» создаётся как бесплатный школьный помощник. Мы хотим показывать понятные шаги, правильные обозначения и оформление, которое соответствует школьной программе.</p></section>
+</main>
+<footer><a class="brand" href="#"><span class="brand-icon">🎓</span><span>решайка</span></a><span>Учись. Решай. Побеждай!</span><span>© 2026 Решайка</span></footer>
+<script src="/app.js"></script>
+</body></html>
