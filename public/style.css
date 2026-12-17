@@ -259,3 +259,68 @@ footer {
     font-size: 36px;
   }
 }
+
+
+/* Уникальные узоры для каждого предмета */
+
+body {
+  background-color: #f4f0ff;
+  background-image:
+    radial-gradient(circle at 15% 20%, #c9b6ff55 0 3px, transparent 4px),
+    radial-gradient(circle at 85% 75%, #8bb8ff55 0 4px, transparent 5px);
+  background-size: 65px 65px, 90px 90px;
+  transition: background-color 0.4s ease;
+}
+
+/* Математика */
+body[data-subject="Математика"] {
+  background-color: #eaf2ff;
+  background-image:
+    radial-gradient(circle, #5594ff55 2px, transparent 3px),
+    linear-gradient(45deg, transparent 48%, #5594ff22 49%, #5594ff22 51%, transparent 52%);
+  background-size: 45px 45px, 70px 70px;
+}
+
+/* Алгебра */
+body[data-subject="Алгебра"] {
+  background-color: #eeeaff;
+  background-image:
+    radial-gradient(circle at center, #9474ff44 2px, transparent 3px),
+    repeating-linear-gradient(135deg, transparent 0 25px, #9474ff18 26px 27px);
+  background-size: 55px 55px, 65px 65px;
+}
+
+/* Геометрия */
+body[data-subject="Геометрия"] {
+  background-color: #e8f7ff;
+  background-image:
+    repeating-linear-gradient(60deg, transparent 0 35px, #36a8d822 36px 38px),
+    repeating-linear-gradient(-60deg, transparent 0 35px, #36a8d822 36px 38px);
+}
+
+/* Русский язык */
+body[data-subject="Русский язык"] {
+  background-color: #fff0f7;
+  background-image:
+    radial-gradient(ellipse, #ed83bb44 2px, transparent 3px),
+    repeating-linear-gradient(45deg, transparent 0 30px, #ed83bb18 31px 32px);
+  background-size: 50px 50px, 65px 65px;
+}
+
+/* Физика */
+body[data-subject="Физика"] {
+  background-color: #e9faff;
+  background-image:
+    radial-gradient(circle, #29b9d955 2px, transparent 3px),
+    repeating-linear-gradient(90deg, transparent 0 35px, #29b9d922 36px 37px);
+  background-size: 55px 55px, 65px 65px;
+}
+
+/* Биология */
+body[data-subject="Биология"] {
+  background-color: #edfff2;
+  background-image:
+    radial-gradient(ellipse, #49bd7955 3px, transparent 4px),
+    repeating-linear-gradient(45deg, transparent 0 35px, #49bd7922 36px 37px);
+  background-size: 55px 55px, 70px 70px;
+}
