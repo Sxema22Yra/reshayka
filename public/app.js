@@ -117,3 +117,13 @@ solveButton.addEventListener("click", async () => {
     solveButton.textContent = "Решить задание ✦";
   }
 });
+
+const subjectSelect = $("solverSubject");
+
+function updateSubjectPattern() {
+  document.body.dataset.subject = subjectSelect.value;
+}
+
+subjectSelect.addEventListener("change", updateSubjectPattern);
+
+updateSubjectPattern();
