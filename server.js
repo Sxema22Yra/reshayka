@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 );
 `);
 
-app.use(express.json({ limit: "12mb" }));
+app.use(express.json({ limit: "30mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/api/health", (_req, res) => {
@@ -47,15 +47,22 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.post("/api/solve", async (req, res) => {
-  const { task, grade, subject, mode, imageDataUrl } = req.body || {};
+  const {
+    task,
+    grade,
+    subject,
+    mode,
+    images,
+    imageDataUrl
+  } = req.body || {};
 
   const classNumber = Number(grade);
-  const validGrade =
-    Number.isInteger(classNumber) &&
-    classNumber >= 5 &&
-    classNumber <= 11;
 
-  if (!validGrade) {
+  if (
+    !Number.isInteger(classNumber) ||
+    classNumber < 5 ||
+    classNumber > 11
+  ) {
     return res.status(400).json({
       error: "Выберите класс от 5 до 11."
     });
@@ -71,31 +78,54 @@ app.post("/api/solve", async (req, res) => {
     typeof task === "string" &&
     task.trim().length >= 3;
 
-  const hasImage =
-    typeof imageDataUrl === "string" &&
-    imageDataUrl.length > 0;
+  // Поддерживаем и новый список фотографий,
+  // и старый формат с одной фотографией.
+  const photoList = Array.isArray(images)
+    ? images
+    : imageDataUrl
+      ? [imageDataUrl]
+      : [];
 
-  if (!hasTask && !hasImage) {
+  if (photoList.length > 5) {
+    return res.status(400).json({
+      error: "Можно отправить не больше 5 фотографий за раз."
+    });
+  }
+
+  if (!hasTask && photoList.length === 0) {
     return res.status(400).json({
       error: "Напишите задание или загрузите фотографию."
     });
   }
 
-  if (hasImage) {
-    const validImage =
-      /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl);
+  const imagePattern =
+    /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 
-    if (!validImage) {
+  let totalImageSize = 0;
+
+  for (const photo of photoList) {
+    if (
+      typeof photo !== "string" ||
+      !imagePattern.test(photo)
+    ) {
       return res.status(400).json({
         error: "Поддерживаются фотографии JPG, PNG и WEBP."
       });
     }
 
-    if (imageDataUrl.length > 9 * 1024 * 1024) {
+    if (photo.length > 8 * 1024 * 1024) {
       return res.status(413).json({
-        error: "Фотография слишком большая. Выберите фото поменьше."
+        error: "Одна из фотографий слишком большая."
       });
     }
+
+    totalImageSize += photo.length;
+  }
+
+  if (totalImageSize > 24 * 1024 * 1024) {
+    return res.status(413).json({
+      error: "Общий размер фотографий слишком большой."
+    });
   }
 
   if (!process.env.OPENAI_API_KEY) {
@@ -168,47 +198,60 @@ ${gradeRules[classNumber]}
 
 ВАЖНО:
 - Учитывай типичную школьную программу.
-- Перечисленные темы являются ориентиром,
-  а не гарантией, что каждая тема уже пройдена.
 - Если тема могла ещё не изучаться,
   выбери более простой школьный способ.
 - Не используй университетские методы.
 - Не усложняй решение без необходимости.
-- Если невозможно решить задачу без метода
-  из старшего класса, предупреди ученика.
 - Не выдумывай правила конкретного учебника.
+- Не придумывай отсутствующие числа и условия.
+- Если условие неразборчиво, сообщи об этом.
 
-РЕЖИМ ОТВЕТА:
-${
-  mode === "explain"
-    ? "Подробно и простыми словами объясни каждый шаг."
-    : "Оформи решение так, как ученик должен записать его в школьную тетрадь."
-}
+ФОТОГРАФИИ:
+Ученик может приложить несколько фотографий.
+Рассматривай их как страницы одного задания.
+Сопоставляй информацию между фотографиями.
+Если на фотографиях несколько упражнений,
+решай их по порядку.
+Не пропускай видимые части задания.
 
-ПРАВИЛА ОФОРМЛЕНИЯ:
-- Показывай решение последовательно.
+ОБЯЗАТЕЛЬНЫЙ ПОРЯДОК ОТВЕТА:
+
+СНАЧАЛА — ПОЛНОЕ ШКОЛЬНОЕ РЕШЕНИЕ.
+
+Оформи его так, как ученик должен записать
+в школьную тетрадь:
+- Показывай все необходимые действия.
 - Не пропускай важные вычисления.
 - Используй школьные обозначения и знаки.
-- Для физики используй «Дано», «Найти», «Решение», «Ответ».
-- Для геометрии используй «Дано», «Доказать» или «Найти», «Решение», «Ответ».
-- Для остальных предметов используй подходящее школьное оформление.
-- В конце дай ответ и проверку, если она возможна.
-- Не утверждай, что решение проверено учителем.
+- Для физики используй «Дано», «Найти»,
+  «Решение», «Ответ».
+- Для геометрии используй «Дано»,
+  «Доказать» или «Найти», «Решение», «Ответ».
+- Для остальных предметов используй
+  подходящее школьное оформление.
 - Если есть несколько пунктов, реши их по порядку.
-- Отвечай на русском языке.
 
-ЕСЛИ ПРИЛОЖЕНА ФОТОГРАФИЯ:
-1. Внимательно прочитай условие.
-2. Не придумывай отсутствующие числа и данные.
-3. Если фото размыто или обрезано,
-   попроси прислать более чёткое.
-4. Если часть условия неразборчива,
-   честно сообщи об этом.
+ПОСЛЕ ПОЛНОГО РЕШЕНИЯ — ОТДЕЛЬНЫЙ РАЗДЕЛ:
+
+ОБЪЯСНЕНИЕ ПРОСТЫМИ СЛОВАМИ
+
+В нём объясни ученику, что и почему
+делалось в решении.
+Пиши понятно, без сложных терминов.
+Не повторяй всё решение целиком.
+
+В конце школьного решения обязательно укажи ответ
+и проверку, если она возможна.
+
+Отвечай на русском языке.
+Не утверждай, что решение проверено учителем.
 
 ${hasTask
   ? `ТЕКСТ ЗАДАНИЯ:\n${task.trim().slice(0, 12000)}`
-  : "ЗАДАНИЕ НУЖНО ПРОЧИТАТЬ С ПРИЛОЖЕННОЙ ФОТОГРАФИИ."
-}`;
+  : "ЗАДАНИЕ НУЖНО ПРОЧИТАТЬ С ПРИЛОЖЕННЫХ ФОТОГРАФИЙ."}
+
+Режим «Объяснить» выбран: ${mode === "explain" ? "да, сделай заключительное объяснение подробнее" : "нет, обычное объяснение"}.
+При любом режиме школьное решение должно идти первым.`;
 
   const content = [
     {
@@ -217,10 +260,10 @@ ${hasTask
     }
   ];
 
-  if (hasImage) {
+  for (const photo of photoList) {
     content.push({
       type: "input_image",
-      image_url: imageDataUrl
+      image_url: photo
     });
   }
 
@@ -228,23 +271,26 @@ ${hasTask
   const timeout = setTimeout(() => controller.abort(), 25000);
 
   try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-        input: [
-          {
-            role: "user",
-            content
-          }
-        ]
-      })
-    });
+    const response = await fetch(
+      "https://api.openai.com/v1/responses",
+      {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
+          input: [
+            {
+              role: "user",
+              content
+            }
+          ]
+        })
+      }
+    );
 
     const data = await response.json();
 
@@ -268,7 +314,7 @@ ${hasTask
       });
     }
 
-    res.json({
+    return res.json({
       answer,
       verification_status: "needs_review",
       note: "Решение создано ИИ и пока не прошло независимую проверку."
@@ -280,7 +326,7 @@ ${hasTask
         ? "Превышено время ожидания. Попробуйте ещё раз."
         : "Ошибка соединения с сервисом ИИ.";
 
-    res.status(502).json({ error: message });
+    return res.status(502).json({ error: message });
 
   } finally {
     clearTimeout(timeout);
