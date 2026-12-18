@@ -1,326 +1,126 @@
 
-:root {
-  --blue: #3979e8;
-  --navy: #18345f;
-  --pale: #edf4ff;
-  --ink: #20314d;
-  --muted: #72819a;
-  --line: #e5ebf4;
+/* Кнопки камеры и галереи */
+
+.upload-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 10px;
 }
 
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: #f5f8ff;
-  color: var(--ink);
-  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-
-.topbar {
-  height: 68px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 6%;
-  background: white;
-  border-bottom: 1px solid var(--line);
-}
-
-.brand {
-  color: var(--navy);
-  font-size: 25px;
-  font-weight: 850;
-  text-decoration: none;
-}
-
-.free-pill {
-  background: #eaf8f0;
-  color: #22834e;
-  padding: 8px 14px;
-  border-radius: 30px;
-  font-size: 12px;
-  font-weight: 750;
-}
-
-.main {
-  width: min(100% - 32px, 650px);
-  margin: 0 auto;
-  padding: 38px 0 55px;
-}
-
-.hero {
-  text-align: center;
-  margin-bottom: 28px;
-}
-
-.eyebrow {
-  color: var(--blue);
-  font-size: 11px;
-  font-weight: 850;
-  letter-spacing: 1.5px;
-}
-
-.hero h1 {
-  color: var(--navy);
-  font-size: clamp(35px, 8vw, 49px);
-  line-height: 1.12;
-  letter-spacing: -1.8px;
-  margin: 15px 0;
-}
-
-.hero h1 span {
-  color: var(--blue);
-}
-
-.hero p {
-  max-width: 440px;
-  margin: 0 auto;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.7;
-}
-
-.solver-card {
-  padding: 25px;
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  box-shadow: 0 15px 45px #20314d0c;
-}
-
-.solver-card > label:not(.upload-area) {
-  display: block;
-  margin: 19px 0 9px;
-  color: var(--navy);
-  font-size: 13px;
-  font-weight: 750;
-}
-
-.solver-card select,
-.solver-card textarea {
-  width: 100%;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #fbfcff;
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-  outline-color: var(--blue);
-}
-
-.solver-card textarea {
-  resize: vertical;
-  min-height: 100px;
-}
-
-.upload-area {
+.upload-choice {
   min-height: 145px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 9px;
+  padding: 15px 8px;
   border: 2px dashed #b9cdef;
-  border-radius: 15px;
-  background: #f7faff;
-  cursor: pointer;
+  border-radius: 16px;
   text-align: center;
-  padding: 18px;
+  cursor: pointer;
+  transition: .2s ease;
 }
 
-.upload-area:active {
-  background: #edf4ff;
+.camera-choice {
+  background: #f0f6ff;
 }
 
-.upload-icon {
-  font-size: 35px;
+.gallery-choice {
+  background: #f5f1ff;
+  border-color: #c9b8f5;
 }
 
-.upload-area strong {
+.upload-choice:active {
+  transform: scale(.97);
+}
+
+.choice-icon {
+  font-size: 34px;
+}
+
+.upload-choice strong {
   color: var(--navy);
-  font-size: 14px;
+  font-size: 13px;
 }
 
-.upload-area span:last-child {
+.upload-choice span:last-child {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.photo-info {
+  margin-top: 12px;
   color: var(--muted);
   font-size: 12px;
-}
-
-.photo-preview {
-  margin-top: 12px;
   text-align: center;
 }
 
-.photo-preview img {
-  display: block;
-  margin: 0 auto;
-  object-fit: contain;
+/* Предварительный просмотр фотографий */
+
+.photo-preview {
+  margin-top: 16px;
 }
 
-.mode-switch {
-  display: flex;
-  gap: 5px;
-  margin: 20px 0 14px;
-  padding: 4px;
-  border-radius: 12px;
-  background: #f1f5fb;
-}
-
-.mode {
-  flex: 1;
-  padding: 12px 5px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: #6c7b91;
+.preview-heading {
+  margin-bottom: 12px;
+  color: var(--navy);
   font-size: 13px;
   font-weight: 750;
-  cursor: pointer;
 }
 
-.mode.active {
-  background: white;
-  color: var(--blue);
-  box-shadow: 0 2px 7px #20314d12;
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.primary-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.photo-card {
+  position: relative;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #f8faff;
+  overflow: hidden;
+}
+
+.photo-card img {
+  display: block;
   width: 100%;
-  min-height: 52px;
-  padding: 14px 20px;
+  height: 150px;
+  object-fit: contain;
+  border-radius: 9px;
+  background: #edf2fa;
+}
+
+.photo-number {
+  display: block;
+  padding: 8px 2px 3px;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.remove-photo {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
   border: 0;
-  border-radius: 13px;
-  background: var(--blue);
+  border-radius: 50%;
+  background: #e84d65;
   color: white;
   font-size: 15px;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 8px 18px #3979e82b;
+  box-shadow: 0 2px 8px #0002;
 }
 
-.primary-btn:disabled {
-  opacity: .65;
-  cursor: wait;
-}
-
-.fine-print {
-  margin: 16px 0 0;
-  color: #8995a7;
-  font-size: 11px;
-  line-height: 1.6;
-  text-align: center;
-}
-
-.solution {
-  margin-top: 18px;
-  padding: 18px;
-  border: 1px solid #e2ebfb;
-  border-radius: 14px;
-  background: #f5f8ff;
-  color: var(--ink);
-  font-size: 14px;
-  line-height: 1.75;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.hidden {
-  display: none;
-}
-
-footer {
-  padding: 23px 15px;
-  border-top: 1px solid var(--line);
-  background: white;
-  color: var(--muted);
-  font-size: 12px;
-  text-align: center;
-}
-
-@media (max-width: 480px) {
-  .main {
-    padding-top: 28px;
+@media (max-width: 360px) {
+  .upload-actions {
+    grid-template-columns: 1fr;
   }
-
-  .solver-card {
-    padding: 19px;
-    border-radius: 18px;
-  }
-
-  .hero h1 {
-    font-size: 36px;
-  }
-}
-
-
-/* Уникальные узоры для каждого предмета */
-
-body {
-  background-color: #f4f0ff;
-  background-image:
-    radial-gradient(circle at 15% 20%, #c9b6ff55 0 3px, transparent 4px),
-    radial-gradient(circle at 85% 75%, #8bb8ff55 0 4px, transparent 5px);
-  background-size: 65px 65px, 90px 90px;
-  transition: background-color 0.4s ease;
-}
-
-/* Математика */
-body[data-subject="Математика"] {
-  background-color: #eaf2ff;
-  background-image:
-    radial-gradient(circle, #5594ff55 2px, transparent 3px),
-    linear-gradient(45deg, transparent 48%, #5594ff22 49%, #5594ff22 51%, transparent 52%);
-  background-size: 45px 45px, 70px 70px;
-}
-
-/* Алгебра */
-body[data-subject="Алгебра"] {
-  background-color: #eeeaff;
-  background-image:
-    radial-gradient(circle at center, #9474ff44 2px, transparent 3px),
-    repeating-linear-gradient(135deg, transparent 0 25px, #9474ff18 26px 27px);
-  background-size: 55px 55px, 65px 65px;
-}
-
-/* Геометрия */
-body[data-subject="Геометрия"] {
-  background-color: #e8f7ff;
-  background-image:
-    repeating-linear-gradient(60deg, transparent 0 35px, #36a8d822 36px 38px),
-    repeating-linear-gradient(-60deg, transparent 0 35px, #36a8d822 36px 38px);
-}
-
-/* Русский язык */
-body[data-subject="Русский язык"] {
-  background-color: #fff0f7;
-  background-image:
-    radial-gradient(ellipse, #ed83bb44 2px, transparent 3px),
-    repeating-linear-gradient(45deg, transparent 0 30px, #ed83bb18 31px 32px);
-  background-size: 50px 50px, 65px 65px;
-}
-
-/* Физика */
-body[data-subject="Физика"] {
-  background-color: #e9faff;
-  background-image:
-    radial-gradient(circle, #29b9d955 2px, transparent 3px),
-    repeating-linear-gradient(90deg, transparent 0 35px, #29b9d922 36px 37px);
-  background-size: 55px 55px, 65px 65px;
-}
-
-/* Биология */
-body[data-subject="Биология"] {
-  background-color: #edfff2;
-  background-image:
-    radial-gradient(ellipse, #49bd7955 3px, transparent 4px),
-    repeating-linear-gradient(45deg, transparent 0 35px, #49bd7922 36px 37px);
-  background-size: 55px 55px, 70px 70px;
 }
