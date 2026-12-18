@@ -1,51 +1,121 @@
+
 let selectedMode = "school";
 
 const $ = id => document.getElementById(id);
 
-const photoInput = $("taskPhoto");
+const cameraInput = $("cameraPhoto");
+const galleryInput = $("galleryPhoto");
 const photoPreview = $("photoPreview");
 const solution = $("solution");
 const solveButton = $("solveBtn");
 
-let imageDataUrl = "";
+let selectedPhotos = [];
 
-photoInput.addEventListener("change", () => {
-  const file = photoInput.files[0];
+const MAX_PHOTOS = 5;
+const MAX_SIZE = 6 * 1024 * 1024;
 
-  imageDataUrl = "";
+function renderPhotos() {
   photoPreview.innerHTML = "";
 
-  if (!file) return;
+  if (selectedPhotos.length === 0) return;
 
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    alert("Выбери фотографию JPG, PNG или WEBP.");
-    photoInput.value = "";
-    return;
-  }
+  const heading = document.createElement("div");
+  heading.className = "preview-heading";
+  heading.textContent = `Добавлено фотографий: ${selectedPhotos.length} из ${MAX_PHOTOS}`;
+  photoPreview.appendChild(heading);
 
-  if (file.size > 6 * 1024 * 1024) {
-    alert("Фото слишком большое. Максимум 6 МБ.");
-    photoInput.value = "";
-    return;
-  }
+  const grid = document.createElement("div");
+  grid.className = "photo-grid";
 
-  const reader = new FileReader();
-
-  reader.onload = () => {
-    imageDataUrl = reader.result;
+  selectedPhotos.forEach((photo, index) => {
+    const card = document.createElement("div");
+    card.className = "photo-card";
 
     const img = document.createElement("img");
-    img.src = imageDataUrl;
-    img.alt = "Фотография задания";
+    img.src = photo.dataUrl;
+    img.alt = `Фотография задания ${index + 1}`;
 
-    img.style.maxWidth = "100%";
-    img.style.maxHeight = "260px";
-    img.style.borderRadius = "14px";
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "remove-photo";
+    removeButton.textContent = "✕";
+    removeButton.setAttribute("aria-label", "Удалить фотографию");
 
-    photoPreview.appendChild(img);
-  };
+    removeButton.addEventListener("click", () => {
+      selectedPhotos.splice(index, 1);
+      renderPhotos();
+    });
 
-  reader.readAsDataURL(file);
+    const number = document.createElement("span");
+    number.className = "photo-number";
+    number.textContent = `Фото ${index + 1}`;
+
+    card.appendChild(img);
+    card.appendChild(number);
+    card.appendChild(removeButton);
+    grid.appendChild(card);
+  });
+
+  photoPreview.appendChild(grid);
+}
+
+function readPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error("Не удалось прочитать фотографию."));
+
+    reader.readAsDataURL(file);
+  });
+}
+
+async function addPhotos(files) {
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  for (const file of Array.from(files)) {
+    if (selectedPhotos.length >= MAX_PHOTOS) {
+      alert("Можно добавить не больше 5 фотографий.");
+      break;
+    }
+
+    if (!allowedTypes.includes(file.type)) {
+      alert("Поддерживаются фотографии JPG, PNG и WEBP.");
+      continue;
+    }
+
+    if (file.size > MAX_SIZE) {
+      alert(`Фотография «${file.name}» слишком большая. Максимум 6 МБ.`);
+      continue;
+    }
+
+    try {
+      const dataUrl = await readPhoto(file);
+
+      selectedPhotos.push({
+        dataUrl,
+        name: file.name
+      });
+
+      renderPhotos();
+    } catch (error) {
+      alert(error.message);
+    }
+  }
+}
+
+cameraInput.addEventListener("change", async () => {
+  await addPhotos(cameraInput.files);
+  cameraInput.value = "";
+});
+
+galleryInput.addEventListener("change", async () => {
+  await addPhotos(galleryInput.files);
+  galleryInput.value = "";
 });
 
 document.querySelectorAll(".mode").forEach(button => {
@@ -73,8 +143,8 @@ solveButton.addEventListener("click", async () => {
     return;
   }
 
-  if (!task && !imageDataUrl) {
-    alert("Напиши задание или загрузи фотографию.");
+  if (!task && selectedPhotos.length === 0) {
+    alert("Напиши задание или добавь фотографию.");
     return;
   }
 
@@ -82,7 +152,7 @@ solveButton.addEventListener("click", async () => {
   solveButton.textContent = "Решаем задание…";
 
   solution.classList.remove("hidden");
-  solution.textContent = "ИИ читает задание и готовит решение. Подожди немного…";
+  solution.textContent = "ИИ читает фотографии и готовит школьное решение. Подожди немного…";
 
   try {
     const response = await fetch("/api/solve", {
@@ -95,7 +165,7 @@ solveButton.addEventListener("click", async () => {
         grade,
         subject,
         mode: selectedMode,
-        imageDataUrl
+        images: selectedPhotos.map(photo => photo.dataUrl)
       })
     });
 
@@ -125,5 +195,4 @@ function updateSubjectPattern() {
 }
 
 subjectSelect.addEventListener("change", updateSubjectPattern);
-
 updateSubjectPattern();
