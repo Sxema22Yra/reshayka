@@ -41,6 +41,112 @@
           ]
         }
       }
+    },
+    "animation.apoc_brute.walk": {
+      "loop": true,
+      "animation_length": 1.6,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "math.cos(query.anim_time * 7.5) * 18.0",
+            0,
+            "-4.0"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "math.cos(query.anim_time * 7.5 + 3.14159) * 18.0",
+            0,
+            "4.0"
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "math.cos(query.anim_time * 7.5 + 3.14159) * 20.0",
+            0,
+            0
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "math.cos(query.anim_time * 7.5) * 20.0",
+            0,
+            0
+          ]
+        },
+        "body": {
+          "position": [
+            0,
+            "math.abs(math.sin(query.anim_time * 7.5)) * 0.35",
+            0
+          ],
+          "rotation": [
+            "math.sin(query.anim_time * 3.75) * 2.0",
+            0,
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            "math.sin(query.anim_time * 3.75) * 3.0",
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "animation.apoc_crawler.walk": {
+      "loop": true,
+      "animation_length": 0.9,
+      "bones": {
+        "rightArm": {
+          "rotation": [
+            "math.cos(query.anim_time * 15.0) * 28.0",
+            0,
+            "-7.0"
+          ]
+        },
+        "leftArm": {
+          "rotation": [
+            "math.cos(query.anim_time * 15.0 + 3.14159) * 28.0",
+            0,
+            "7.0"
+          ]
+        },
+        "rightLeg": {
+          "rotation": [
+            "math.cos(query.anim_time * 15.0 + 3.14159) * 24.0",
+            0,
+            0
+          ]
+        },
+        "leftLeg": {
+          "rotation": [
+            "math.cos(query.anim_time * 15.0) * 24.0",
+            0,
+            0
+          ]
+        },
+        "body": {
+          "rotation": [
+            0,
+            "math.sin(query.anim_time * 7.5) * 9.0",
+            0
+          ],
+          "position": [
+            0,
+            "math.abs(math.sin(query.anim_time * 15.0)) * 0.18",
+            0
+          ]
+        },
+        "head": {
+          "rotation": [
+            "-8.0 + math.sin(query.anim_time * 7.5) * 4.0",
+            0,
+            0
+          ]
+        }
+      }
     }
   }
 }
