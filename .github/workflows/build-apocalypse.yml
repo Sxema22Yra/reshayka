@@ -35,6 +35,8 @@ jobs:
           required = [
               packs[0] / "scripts/main.js",
               packs[0] / "scripts/city.js",
+              packs[0] / "scripts/transport.js",
+              packs[0] / "scripts/construction.js",
               packs[0] / "entities/runner.json",
               packs[0] / "entities/brute.json",
               packs[0] / "entities/crawler.json",
@@ -79,13 +81,20 @@ jobs:
           assert "cachesFilled = true; // Never refill" in city_js
           truck = json.loads((packs[0] / "entities/utility_truck.json").read_text(encoding="utf-8"))["minecraft:entity"]["components"]
           assert "minecraft:rideable" in truck and "minecraft:input_ground_controlled" in truck and "minecraft:movement" in truck
-          print(f"JSON files: {len(json_files)} valid; packs, three custom infected, rideable truck, campaign, clothing insulation and loot persistence: OK")
+          transport_js = (packs[0] / "scripts/transport.js").read_text(encoding="utf-8")
+          construction_js = (packs[0] / "scripts/construction.js").read_text(encoding="utf-8")
+          assert "apoc_vehicle_fuel" in transport_js and "iron_ingot" in transport_js
+          assert "buildModule" in construction_js and "minecraft:iron_block" in construction_js
+          assert "Three connected satellite districts" in city_js and "Independent survivor work cycles" in city_js
+          print(f"JSON files: {len(json_files)} valid; packs, three custom infected, rideable truck service, modular construction, expanded districts, survivor work cycles, campaign, clothing insulation and loot persistence: OK")
           PY
 
       - name: Validate JavaScript syntax
         run: |
           node --check APOCALYPSE-MC/behavior_pack/scripts/main.js
           node --check APOCALYPSE-MC/behavior_pack/scripts/city.js
+          node --check APOCALYPSE-MC/behavior_pack/scripts/transport.js
+          node --check APOCALYPSE-MC/behavior_pack/scripts/construction.js
 
       - name: Package mcaddon
         run: |
