@@ -38,12 +38,15 @@ jobs:
               packs[0] / "entities/runner.json",
               packs[0] / "entities/brute.json",
               packs[0] / "entities/crawler.json",
+              packs[0] / "entities/utility_truck.json",
               packs[1] / "entity/apoc_runner.entity.json",
               packs[1] / "entity/apoc_brute.entity.json",
               packs[1] / "entity/apoc_crawler.entity.json",
+              packs[1] / "entity/apoc_utility_truck.entity.json",
               packs[1] / "models/entity/apoc_runner.geo.json",
               packs[1] / "models/entity/apoc_brute.geo.json",
               packs[1] / "models/entity/apoc_crawler.geo.json",
+              packs[1] / "models/entity/apoc_utility_truck.geo.json",
               packs[1] / "textures/entity/apoc_runner.png",
               packs[1] / "animations/apoc_runner.animation.json",
               packs[1] / "animation_controllers/apoc_runner.animation_controllers.json",
@@ -63,9 +66,9 @@ jobs:
               for p in (packs[1] / "models/entity").glob("*.json")
               for geometry in json.loads(p.read_text(encoding="utf-8")).get("minecraft:geometry", [])
           }
-          assert {"apoc:runner", "apoc:brute", "apoc:crawler"} <= identifiers
-          assert {"apoc:runner", "apoc:brute", "apoc:crawler"} <= client_ids
-          assert {"geometry.apoc_runner", "geometry.apoc_brute", "geometry.apoc_crawler"} <= geometry_ids
+          assert {"apoc:runner", "apoc:brute", "apoc:crawler", "apoc:utility_truck"} <= identifiers
+          assert {"apoc:runner", "apoc:brute", "apoc:crawler", "apoc:utility_truck"} <= client_ids
+          assert {"geometry.apoc_runner", "geometry.apoc_brute", "geometry.apoc_crawler", "geometry.apoc_utility_truck"} <= geometry_ids
           main_js = (packs[0] / "scripts/main.js").read_text(encoding="utf-8")
           city_js = (packs[0] / "scripts/city.js").read_text(encoding="utf-8")
           for marker in ("CAMPAIGN_OBJECTIVES", "function campaignStage", "function clothingInsulation", "EquipmentSlot"):
@@ -74,7 +77,9 @@ jobs:
           assert "stage===4" in main_js
           assert 'player.setDynamicProperty("apoc_campaign_stage",3)' in city_js
           assert "cachesFilled = true; // Never refill" in city_js
-          print(f"JSON files: {len(json_files)} valid; packs, three custom infected, campaign, clothing insulation and loot persistence: OK")
+          truck = json.loads((packs[0] / "entities/utility_truck.json").read_text(encoding="utf-8"))["minecraft:entity"]["components"]
+          assert "minecraft:rideable" in truck and "minecraft:input_ground_controlled" in truck and "minecraft:movement" in truck
+          print(f"JSON files: {len(json_files)} valid; packs, three custom infected, rideable truck, campaign, clothing insulation and loot persistence: OK")
           PY
 
       - name: Validate JavaScript syntax
