@@ -104,8 +104,21 @@ function renderPhotos() {
     img.tabIndex = 0;
     img.setAttribute("role", "button");
     img.setAttribute("aria-label", "Открыть фотографию задания " + (index + 1));
-    img.addEventListener("click", () => openPhotoViewer(photo.dataUrl, index));
     img.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openPhotoViewer(photo.dataUrl, index);
+      }
+    });
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "0");
+    card.setAttribute("aria-label", "Открыть фото " + (index + 1) + " в полном размере");
+    card.addEventListener("click", event => {
+      if (event.target.closest(".remove-photo")) return;
+      openPhotoViewer(photo.dataUrl, index);
+    });
+    card.addEventListener("keydown", event => {
+      if (event.target.closest(".remove-photo")) return;
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         openPhotoViewer(photo.dataUrl, index);
@@ -118,7 +131,8 @@ function renderPhotos() {
     remove.className = "remove-photo";
     remove.textContent = "×";
     remove.setAttribute("aria-label", "Удалить фото " + (index + 1));
-    remove.addEventListener("click", () => {
+    remove.addEventListener("click", event => {
+      event.stopPropagation();
       selectedPhotos.splice(index, 1);
       renderPhotos();
     });
