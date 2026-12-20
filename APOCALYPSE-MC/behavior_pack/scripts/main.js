@@ -45,7 +45,7 @@ system.runInterval(() => {
     n.ticks++;
     if (n.ticks % 2400 === 0) n.thirst = clamp(n.thirst - 1, 0, 100);
     if (n.ticks % 100 === 0) n.energy = clamp(n.energy + (player.isSprinting ? -2 : 1), 0, 100);
-    if (n.ticks % 200 === 0) n.temperature = clamp(n.temperature + (20 - n.temperature) * 0.05, -20, 50);
+    if (n.ticks % 100 === 0) {\n      const target = nearCampfire(player) ? 36 : 20;\n      n.temperature = clamp(n.temperature + (target - n.temperature) * 0.08, -20, 50);\n    }
     try { player.onScreenDisplay.setActionBar(statusText(n)); } catch {}
   }
 }, 1);
