@@ -257,7 +257,8 @@ system.runInterval(() => {
             .filter(e=>e.typeId==="minecraft:zombie"||e.typeId==="minecraft:husk"||
               e.typeId==="minecraft:spider"||e.typeId==="minecraft:cave_spider"||
               e.typeId==="minecraft:ravager"||e.typeId==="minecraft:witch"||
-              e.typeId==="apoc:runner");
+              e.typeId==="apoc:runner"||e.typeId==="apoc:brute"||
+              e.typeId==="apoc:crawler");
           if(threats.length>0) {
             n.infection=clamp(n.infection+1,0,100);
             if(n.infection===30||n.infection===70||n.infection===90) player.sendMessage("§c[ЗАРАЖЕНИЕ] §fРиск заражения повышается. Держись подальше от заражённых.");
