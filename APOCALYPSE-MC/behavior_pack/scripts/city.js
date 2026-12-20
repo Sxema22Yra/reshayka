@@ -743,15 +743,22 @@ function runSurvivorSchedule(npc, role) {
   const patrolIndex=Math.floor(cityClock/600)%3;
   const target=survivorScheduleTarget(role,night,patrolIndex,spawnAnchor);
   try {
-    const dx=npc.location.x-target.x, dy=npc.location.y-target.y, dz=npc.location.z-target.z;
-    const limit=night?64:225;
-    if(dx*dx+dy*dy+dz*dz>limit) npc.teleport(target,{dimension:npc.dimension,checkForBlocks:true});
+    const dx=target.x-npc.location.x, dy=target.y-npc.location.y, dz=target.z-npc.location.z;
+    const distance=Math.hypot(dx,dz);
+    const teleportLimit=night?8:15;
+    if(distance>teleportLimit) {
+      npc.teleport(target,{dimension:npc.dimension,checkForBlocks:true});
+    } else if(distance>1.8) {
+      // Short-range steering lets villagers walk between workstations and patrol points.
+      const strength=Math.min(0.045,0.018+distance*0.0015);
+      npc.applyImpulse({x:(dx/distance)*strength,y:Math.max(-0.01,Math.min(0.01,dy*0.002)),z:(dz/distance)*strength});
+    }
   } catch {}
 }
 
 function tickSurvivorRoutines() {
   cityClock++;
-  if(cityClock%200!==0) return;
+  if(cityClock%20!==0) return;
   nightPressure();
   for(const p of world.getAllPlayers()) {
     try {
@@ -800,7 +807,7 @@ function tickSurvivorRoutines() {
             }
           }
         }
-        if(Math.random()<0.018) {
+        if(Math.random()<0.002) {
           const lines=role?ROLE_LINES[role]:null;
           if(lines) p.sendMessage(lines.hello);
         }
