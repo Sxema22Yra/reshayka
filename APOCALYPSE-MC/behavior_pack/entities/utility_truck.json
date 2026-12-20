@@ -1,0 +1,70 @@
+{
+  "format_version": "1.20.80",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "apoc:utility_truck",
+      "is_spawnable": true,
+      "is_summonable": true,
+      "is_experimental": false
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "apoc_vehicle",
+          "inanimate",
+          "mob"
+        ]
+      },
+      "minecraft:health": {
+        "value": 60,
+        "max": 60
+      },
+      "minecraft:collision_box": {
+        "width": 2.1,
+        "height": 1.45
+      },
+      "minecraft:movement": {
+        "value": 0.22
+      },
+      "minecraft:movement.basic": {
+        "max_turn": 12
+      },
+      "minecraft:input_ground_controlled": {},
+      "minecraft:rideable": {
+        "seat_count": 2,
+        "family_types": [
+          "player"
+        ],
+        "controlling_seat": 0,
+        "interact_text": "action.interact.mount",
+        "seats": [
+          {
+            "position": [
+              0,
+              1,
+              -0.25
+            ],
+            "lock_rider_rotation": 0
+          },
+          {
+            "position": [
+              0.55,
+              1,
+              -0.25
+            ],
+            "lock_rider_rotation": 0
+          }
+        ]
+      },
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": true,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:knockback_resistance": {
+        "value": 1
+      },
+      "minecraft:nameable": {}
+    }
+  }
+}
