@@ -211,6 +211,70 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
   }
 });
 
+
+function requireAdmin(req, res, next) {
+  const configured = process.env.ADMIN_TOKEN;
+  const supplied = req.get("authorization") || "";
+  if (!configured || supplied !== "Bearer " + configured) {
+    return res.status(401).json({ error: "Недостаточно прав." });
+  }
+  next();
+}
+
+app.get("/api/books/:id/tasks", (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: "Некорректный идентификатор учебника." });
+  const book = db.prepare("SELECT id, grade, subject, title, authors FROM books WHERE id = ? AND is_demo = 0").get(id);
+  if (!book) return res.status(404).json({ error: "Учебник не найден." });
+  const tasks = db.prepare(
+    "SELECT id, page, task_number, task_text, solution_school, solution_explained, verification_status FROM tasks WHERE book_id = ? ORDER BY page, task_number LIMIT 500"
+  ).all(id);
+  res.json({ book, tasks });
+});
+
+// Закрытые маршруты для наполнения каталога владельцем проекта.
+// Не публикуйте ADMIN_TOKEN и не передавайте его в браузер.
+app.post("/api/admin/books", requireAdmin, (req, res) => {
+  const body = req.body || {};
+  const grade = Number(body.grade);
+  const subject = typeof body.subject === "string" ? body.subject.trim() : "";
+  const title = typeof body.title === "string" ? body.title.trim().slice(0, 250) : "";
+  const authors = typeof body.authors === "string" ? body.authors.trim().slice(0, 250) : "";
+  const publisher = typeof body.publisher === "string" ? body.publisher.trim().slice(0, 150) : "";
+  const year = body.year == null || body.year === "" ? null : Number(body.year);
+  const edition = typeof body.edition === "string" ? body.edition.trim().slice(0, 100) : "";
+  if (!Number.isInteger(grade) || grade < 5 || grade > 11 || !SUBJECTS.includes(subject) || title.length < 3) {
+    return res.status(400).json({ error: "Проверь класс, предмет и название учебника." });
+  }
+  if (year !== null && (!Number.isInteger(year) || year < 1900 || year > new Date().getFullYear() + 1)) {
+    return res.status(400).json({ error: "Некорректный год издания." });
+  }
+  const result = db.prepare(
+    "INSERT INTO books (grade, subject, title, authors, publisher, year, edition, is_demo) VALUES (?, ?, ?, ?, ?, ?, ?, 0)"
+  ).run(grade, subject, title, authors, publisher, year, edition);
+  res.status(201).json({ id: Number(result.lastInsertRowid), message: "Учебник добавлен в каталог." });
+});
+
+app.post("/api/admin/books/:id/tasks", requireAdmin, (req, res) => {
+  const bookId = Number(req.params.id);
+  const body = req.body || {};
+  const taskNumber = typeof body.task_number === "string" ? body.task_number.trim().slice(0, 40) : "";
+  const taskText = typeof body.task_text === "string" ? body.task_text.trim().slice(0, 6000) : "";
+  const page = body.page == null || body.page === "" ? null : Number(body.page);
+  const school = typeof body.solution_school === "string" ? body.solution_school.trim().slice(0, 12000) : null;
+  const explained = typeof body.solution_explained === "string" ? body.solution_explained.trim().slice(0, 12000) : null;
+  if (!Number.isInteger(bookId) || bookId < 1 || !db.prepare("SELECT id FROM books WHERE id = ? AND is_demo = 0").get(bookId)) {
+    return res.status(404).json({ error: "Учебник не найден." });
+  }
+  if (!taskNumber || taskText.length < 3 || (page !== null && (!Number.isInteger(page) || page < 1 || page > 5000))) {
+    return res.status(400).json({ error: "Проверь номер, условие и страницу задания." });
+  }
+  const result = db.prepare(
+    "INSERT INTO tasks (book_id, page, task_number, task_text, solution_school, solution_explained, verification_status) VALUES (?, ?, ?, ?, ?, ?, 'pending')"
+  ).run(bookId, page, taskNumber, taskText, school, explained);
+  res.status(201).json({ id: Number(result.lastInsertRowid), verification_status: "pending" });
+});
+
 app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 const server = app.listen(PORT, () => console.log("Решайка запущена на порту " + PORT));
 function shutdown() {
