@@ -499,33 +499,34 @@ function nightPressure() {
   }
 }
 function survivorScheduleTarget(role, night, patrolIndex, anchor) {
+  // Shelter origin is 52 blocks east and 10 blocks south of the first spawn.
   const x=Math.floor(anchor.x)+52, y=Math.floor(anchor.y), z=Math.floor(anchor.z)+10;
+  // Each sleep point is beside (not inside) a bed block.
   const beds=[
-    {x:x+101.5,y:y+1,z:z+59.5},
-    {x:x+103.5,y:y+1,z:z+59.5},
-    {x:x+105.5,y:y+1,z:z+59.5},
-    {x:x+101.5,y:y+1,z:z+63.5},
-    {x:x+105.5,y:y+1,z:z+63.5}
+    {x:x+2.5,y:y+1,z:z+1.5},
+    {x:x+4.5,y:y+1,z:z+1.5},
+    {x:x+6.5,y:y+1,z:z+1.5},
+    {x:x+2.5,y:y+1,z:z+5.5},
+    {x:x+6.5,y:y+1,z:z+5.5}
   ];
   const sleepIndex={apoc_med:0,apoc_supply:1,apoc_mech:2,apoc_watch:3,apoc_scientist:4}[role] ?? 0;
   if(night) return beds[sleepIndex];
   const work={
-    apoc_med:{x:x+102.5,y:y+1,z:z+61.5},
-    apoc_supply:{x:x+106.5,y:y+1,z:z+60.5},
-    apoc_mech:{x:x+106.5,y:y+1,z:z+63.5},
-    apoc_scientist:{x:x+102.5,y:y+1,z:z+63.5}
+    apoc_med:{x:x+3.5,y:y+1,z:z+3.5},
+    apoc_supply:{x:x+5.5,y:y+1,z:z+2.5},
+    apoc_mech:{x:x+5.5,y:y+1,z:z+5.5},
+    apoc_scientist:{x:x+2.5,y:y+1,z:z+6.5}
   };
   if(role==="apoc_watch") {
     const patrol=[
-      {x:x+110.5,y:y,z:z+60.5},
-      {x:x+108.5,y:y,z:z+67.5},
-      {x:x+99.5,y:y,z:z+65.5}
+      {x:x+9.5,y:y,z:z+2.5},
+      {x:x+8.5,y:y,z:z+9.5},
+      {x:x-1.5,y:y,z:z+7.5}
     ];
     return patrol[patrolIndex%patrol.length];
   }
   return work[role] || beds[0];
 }
-
 function runSurvivorSchedule(npc, role) {
   if(!spawnAnchor || !role) return;
   let night=false;
