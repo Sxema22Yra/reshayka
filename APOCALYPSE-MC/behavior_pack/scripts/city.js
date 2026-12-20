@@ -203,7 +203,7 @@ function makeCity(dim,origin) {
   // 5 x 5 urban blocks: 25 distinct building shells with streets and sidewalks.
   for(let bx=0;bx<5;bx++) for(let bz=0;bz<5;bz++) {
     const x=ox+bx*28, z=oz+bz*28;
-    const spec=TYPES[bx*4+bz];
+    const spec=TYPES[bx*5+bz];
     const [name,kind,w,d,h,wall]=spec;
     shell(dim,x+5,oy,z+5,w,d,h,wall,B.floor,B.roof);
     interior(dim,x+5,oy,z+5,kind);
@@ -288,7 +288,7 @@ function fillCityCaches(dim, origin) {
       if(!block || block.typeId!=="minecraft:chest") continue;
       const inventory=block.getComponent("minecraft:inventory")?.container;
       if(!inventory) continue;
-      const table=LOOT_TABLES[(bx*4+bz)%LOOT_TABLES.length];
+      const table=LOOT_TABLES[(bx*5+bz)%LOOT_TABLES.length];
       for(let i=0;i<table.length;i++) {
         const [type,min,max]=table[i];
         const amount=min+Math.floor(Math.random()*(max-min+1));
@@ -336,12 +336,17 @@ function populateCity(dim,origin) {
   // Hostile infected populate streets and building entrances.
   const infectedSpots=[
     [9,0,12],[18,0,38],[42,0,10],[66,0,36],[91,0,20],[15,0,70],
-    [44,0,82],[75,0,75],[98,0,94],[54,0,52],[30,0,98],[86,0,48]
+    [44,0,82],[75,0,75],[98,0,94],[54,0,52],[30,0,98],[86,0,48],
+    [118,0,16],[132,0,42],[116,0,72],[128,0,98],[18,0,122],[48,0,126],
+    [78,0,118],[108,0,132],[136,0,18],[24,0,102],[60,0,136],[96,0,16]
   ];
   const infectedTypes=[
     "apoc:runner","minecraft:zombie","minecraft:spider","minecraft:ravager",
     "minecraft:cave_spider","apoc:brute","minecraft:witch","apoc:runner",
-    "minecraft:spider","apoc:crawler","minecraft:cave_spider","minecraft:zombie"
+    "minecraft:spider","apoc:crawler","minecraft:cave_spider","minecraft:zombie",
+    "apoc:crawler","minecraft:zombie","apoc:brute","minecraft:spider",
+    "minecraft:husk","apoc:runner","minecraft:witch","apoc:crawler",
+    "minecraft:ravager","minecraft:cave_spider","apoc:brute","minecraft:zombie"
   ];
   for(let i=0;i<infectedSpots.length;i++) {
     const [dx,dy,dz]=infectedSpots[i];
