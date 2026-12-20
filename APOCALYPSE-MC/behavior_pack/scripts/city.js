@@ -186,13 +186,22 @@ const TYPES = [
   ["Многоквартирный дом","apartment",11,9,7,"minecraft:stone_bricks"],
   ["Лаборатория","office",11,9,5,"minecraft:quartz_block"],
   ["Пожарная часть","garage",9,9,4,"minecraft:red_concrete"],
-  ["Библиотека","school",9,9,5,"minecraft:oak_planks"]
+  ["Библиотека","school",9,9,5,"minecraft:oak_planks"],
+  ["Гостиница","apartment",11,9,6,"minecraft:dark_oak_planks"],
+  ["Кинотеатр","office",11,9,5,"minecraft:black_concrete"],
+  ["Вокзал","station",11,9,5,"minecraft:polished_deepslate"],
+  ["Ресторан","shop",9,9,4,"minecraft:terracotta"],
+  ["Очистная станция","warehouse",11,9,5,"minecraft:light_blue_concrete"],
+  ["Жилой комплекс","apartment",11,9,7,"minecraft:stone_bricks"],
+  ["Пожарный склад","garage",9,9,4,"minecraft:red_nether_bricks"],
+  ["Научный корпус","office",11,9,6,"minecraft:quartz_block"],
+  ["Автостанция","station",9,9,4,"minecraft:gray_concrete"]
 ];
 
 function makeCity(dim,origin) {
   const ox=Math.floor(origin.x)-48, oy=Math.floor(origin.y), oz=Math.floor(origin.z)-48;
-  // 4 x 4 urban blocks with broad roads and sidewalks.
-  for(let bx=0;bx<4;bx++) for(let bz=0;bz<4;bz++) {
+  // 5 x 5 urban blocks: 25 distinct building shells with streets and sidewalks.
+  for(let bx=0;bx<5;bx++) for(let bz=0;bz<5;bz++) {
     const x=ox+bx*28, z=oz+bz*28;
     const spec=TYPES[bx*4+bz];
     const [name,kind,w,d,h,wall]=spec;
@@ -217,7 +226,7 @@ function makeCity(dim,origin) {
     }
   }
   // Streets and sidewalks between blocks.
-  for(let i=0;i<113;i++) for(let j=0;j<113;j++) {
+  for(let i=0;i<141;i++) for(let j=0;j<141;j++) {
     const roadX=(i%28)<5, roadZ=(j%28)<5;
     if(roadX||roadZ) {
       const edge=(i%28===0||j%28===0);
@@ -225,8 +234,11 @@ function makeCity(dim,origin) {
       if((i%28===2)&&(j%28===2)) put(dim,ox+i,oy,oz+j,B.roadLine);
     }
   }
-  // Park, barricades and a small survivor safehouse at the edge.
+  // Two green spaces break up the dense city grid.
   for(let x=0;x<12;x++) for(let z=0;z<12;z++) put(dim,ox+100+x,oy-1,oz+42+z,"minecraft:grass_block");
+  for(let x=0;x<10;x++) for(let z=0;z<10;z++) put(dim,ox+128+x,oy-1,oz+126+z,"minecraft:grass_block");
+  put(dim,ox+132,oy,oz+130,"minecraft:oak_log");
+  put(dim,ox+134,oy,oz+132,"minecraft:oak_leaves");
   put(dim,ox+102,oy,oz+44,"minecraft:oak_log");
   put(dim,ox+108,oy,oz+49,"minecraft:oak_log");
   shell(dim,ox+100,oy,oz+58,9,8,4,"minecraft:mossy_stone_bricks","minecraft:spruce_planks","minecraft:dark_oak_planks");
@@ -255,7 +267,7 @@ function makeCity(dim,origin) {
     world.setDynamicProperty("apoc_city_origin_z",Math.floor(origin.z));
   } catch {}
   for(const p of world.getAllPlayers()) {
-    try { p.sendMessage("§2[APOCALYPSE] §fГород сгенерирован: 16 зданий, улицы, кварталы и убежище."); } catch {}
+    try { p.sendMessage("§2[APOCALYPSE] §fГород сгенерирован: 25 зданий, 5 районов, улицы и убежище."); } catch {}
   }
 }
 
@@ -269,7 +281,7 @@ const LOOT_TABLES = [
 
 function fillCityCaches(dim, origin) {
   const ox=Math.floor(origin.x)-48, oy=Math.floor(origin.y), oz=Math.floor(origin.z)-48;
-  for(let bx=0;bx<4;bx++) for(let bz=0;bz<4;bz++) {
+  for(let bx=0;bx<5;bx++) for(let bz=0;bz<5;bz++) {
     const pos={x:ox+bx*28+8,y:oy+1,z:oz+bz*28+8};
     try {
       const block=dim.getBlock(pos);
@@ -545,9 +557,8 @@ function nightPressure() {
     try {
       // Keep a strict local cap so night events cannot accumulate endless mobs.
       const hostileTypes=new Set(["minecraft:zombie","minecraft:husk","minecraft:spider",
-        "minecraft:cave_spider","minecraft:ravager","minecraft:witch","apoc:runner"]);
-      hostileTypes.add("apoc:brute");
-      hostileTypes.add("apoc:crawler");
+        "minecraft:cave_spider","minecraft:ravager","minecraft:witch","apoc:runner",
+        "apoc:brute","apoc:crawler"]);
       const nearby=p.dimension.getEntities({location:p.location,maxDistance:48})
         .filter(e=>hostileTypes.has(e.typeId));
       if(nearby.length>=6) continue;
@@ -621,7 +632,8 @@ function runSurvivorSchedule(npc, role) {
   const target=survivorScheduleTarget(role,night,patrolIndex,spawnAnchor);
   try {
     const dx=npc.location.x-target.x, dy=npc.location.y-target.y, dz=npc.location.z-target.z;
-    if(dx*dx+dy*dy+dz*dz>9) npc.teleport(target,{dimension:npc.dimension,checkForBlocks:true});
+    const limit=night?64:225;
+    if(dx*dx+dy*dy+dz*dz>limit) npc.teleport(target,{dimension:npc.dimension,checkForBlocks:true});
   } catch {}
 }
 
@@ -639,7 +651,8 @@ function tickSurvivorRoutines() {
         // The settlement guard calls for help when infected approach the safehouse.
         if(role==="apoc_watch") {
           const nearby=npc.dimension.getEntities({location:npc.location,maxDistance:14})
-            .filter(e=>e.typeId==="minecraft:zombie"||e.typeId==="minecraft:husk");
+            .filter(e=>e.typeId==="minecraft:zombie"||e.typeId==="minecraft:husk"||
+              e.typeId==="apoc:runner"||e.typeId==="apoc:brute"||e.typeId==="apoc:crawler");
           if(nearby.length>0) {
             const guards=npc.dimension.getEntities({tags:["apoc_settlement_guard"],location:npc.location,maxDistance:24});
             if(guards.length===0) {
