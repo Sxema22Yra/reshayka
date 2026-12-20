@@ -68,6 +68,7 @@ function activateGenerator(player, block) {
     world.setDynamicProperty("apoc_generator_x",block.location.x);
     world.setDynamicProperty("apoc_generator_y",block.location.y);
     world.setDynamicProperty("apoc_generator_z",block.location.z);
+    world.setDynamicProperty("apoc_generator_dimension",block.dimension.id.replace("minecraft:",""));
     player.sendMessage("§a[ГЕНЕРАТОР] §fУголь загружен. Генератор питает убежище поблизости.");
     return true;
   } catch { return false; }
@@ -247,12 +248,33 @@ world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
   }
 });
 
+function updateGeneratorLights(fuel) {
+  try {
+    const gx=world.getDynamicProperty("apoc_generator_x");
+    const gy=world.getDynamicProperty("apoc_generator_y");
+    const gz=world.getDynamicProperty("apoc_generator_z");
+    const dimensionId=world.getDynamicProperty("apoc_generator_dimension") || "overworld";
+    if(typeof gx!=="number"||typeof gy!=="number"||typeof gz!=="number") return;
+    const dim=world.getDimension(dimensionId);
+    const powered=fuel>0;
+    // The generator powers redstone lamps within a compact 6-block base radius.
+    for(let dx=-6;dx<=6;dx++) for(let dz=-6;dz<=6;dz++) for(let dy=-2;dy<=3;dy++) {
+      const block=dim.getBlock({x:Math.floor(gx)+dx,y:Math.floor(gy)+dy,z:Math.floor(gz)+dz});
+      if(!block) continue;
+      if(powered && block.typeId==="minecraft:redstone_lamp") block.setType("minecraft:lit_redstone_lamp");
+      else if(!powered && block.typeId==="minecraft:lit_redstone_lamp") block.setType("minecraft:redstone_lamp");
+    }
+  } catch {}
+}
+
 let generatorCycle=0;
 system.runInterval(() => {
   generatorCycle++;
   // One shared settlement generator supplies every nearby player, consuming fuel once per cycle.
   if(generatorCycle%100===0) {
     try {
+      const currentFuel=Math.max(0,Number(world.getDynamicProperty("apoc_generator_fuel"))||0);
+      updateGeneratorLights(currentFuel);
       let fuel=Number(world.getDynamicProperty("apoc_generator_fuel"))||0;
       if(fuel>0) {
         const gx=Number(world.getDynamicProperty("apoc_generator_x"));
