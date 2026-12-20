@@ -86,6 +86,7 @@ jobs:
           transport_js = (packs[0] / "scripts/transport.js").read_text(encoding="utf-8")
           construction_js = (packs[0] / "scripts/construction.js").read_text(encoding="utf-8")
           assert "apoc_vehicle_fuel" in transport_js and "iron_ingot" in transport_js
+          assert "fallDamageCooldown" in transport_js and "player.isSneaking" in transport_js
           assert all(marker in construction_js for marker in ("buildModule", "shelter", "storage", "workshop", "farm", "REGISTRY_KEY", "registerModule"))
           assert "BlockPermutation.resolve" in construction_js and "BlockPermutation.resolve" in city_js
           assert "minecraft:red_bed" not in construction_js + city_js
