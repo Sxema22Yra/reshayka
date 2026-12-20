@@ -580,12 +580,14 @@ world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
     const requirement = QUEST_REQUIREMENTS[role];
     if(role==="apoc_scientist" && player.getDynamicProperty("apoc_lab_archive")===true &&
       player.getDynamicProperty("apoc_lab_reported")!==true) {
-      player.setDynamicProperty("apoc_lab_reported",true);
       const inventory=player.getComponent("minecraft:inventory")?.container;
-      if(inventory) {
-        const leftover=inventory.addItem(new ItemStack("minecraft:emerald",6));
-        if(leftover) { try { player.dimension.spawnItem(leftover,player.location); } catch {} }
+      if(!inventory) {
+        player.sendMessage("§c[УЧЁНЫЙ] §fНе удалось проверить инвентарь. Поговори со мной снова.");
+        return;
       }
+      const leftover=inventory.addItem(new ItemStack("minecraft:emerald",6));
+      if(leftover) { try { player.dimension.spawnItem(leftover,player.location); } catch {} }
+      player.setDynamicProperty("apoc_lab_reported",true);
       try {
         if(player.getDynamicProperty("apoc_campaign_stage")===2) {
           player.setDynamicProperty("apoc_campaign_stage",3);
