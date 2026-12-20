@@ -67,11 +67,51 @@ function activateGenerator(player, block) {
   } catch { return false; }
 }
 
+function consumeOne(player,typeId) {
+  try {
+    const inventory=player.getComponent("minecraft:inventory")?.container;
+    if(!inventory) return false;
+    for(let i=0;i<inventory.size;i++) {
+      const stack=inventory.getItem(i);
+      if(!stack||stack.typeId!==typeId) continue;
+      if(stack.amount===1) inventory.setItem(i,undefined);
+      else { stack.amount-=1; inventory.setItem(i,stack); }
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
+function buildRailTrolley(player,rail) {
+  const pos={x:rail.location.x+0.5,y:rail.location.y+0.1,z:rail.location.z+0.5};
+  try {
+    const nearby=player.dimension.getEntities({location:pos,maxDistance:2}).some(e=>e.typeId==="minecraft:minecart"&&e.hasTag("apoc_rail_trolley"));
+    if(nearby) {
+      player.sendMessage("§e[ТРАНСПОРТ] §fНа этих рельсах уже стоит вагонетка.");
+      return;
+    }
+    if(!consumeOne(player,"minecraft:iron_ingot")) {
+      player.sendMessage("§e[ТРАНСПОРТ] §fНужен 1 железный слиток для сборки вагонетки.");
+      return;
+    }
+    const cart=player.dimension.spawnEntity("minecraft:minecart",pos);
+    cart.addTag("apoc_rail_trolley");
+    cart.nameTag="§6Грузовая вагонетка";
+    cart.nameTagVisible=true;
+    player.sendMessage("§a[ТРАНСПОРТ] §fВагонетка готова. Поставь рельсы и садись, чтобы ехать.");
+  } catch {
+    player.sendMessage("§c[ТРАНСПОРТ] §fНе удалось собрать вагонетку. Проверь рельсы и свободное место.");
+  }
+}
+
 try {
   world.afterEvents.itemUseOn.subscribe(({source,itemStack,block}) => {
     if(!source || source.typeId!=="minecraft:player" || !itemStack || !block) return;
-    // Use coal on a blast furnace to turn it into a simple player-built generator.
+    // Coal loads the shelter generator.
     if(itemStack.typeId==="minecraft:coal" && block.typeId==="minecraft:blast_furnace") activateGenerator(source,block);
+    // An iron ingot on a rail assembles a vanilla rideable trolley.
+    const rails=new Set(["minecraft:rail","minecraft:powered_rail","minecraft:detector_rail","minecraft:activator_rail"]);
+    if(itemStack.typeId==="minecraft:iron_ingot" && rails.has(block.typeId)) buildRailTrolley(source,block);
   });
 } catch {}
 
