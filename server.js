@@ -90,9 +90,9 @@ app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
     service: "reshayka",
-    aiConfigured: Boolean(process.env.GROQ_API_KEY),
-    aiProvider: "Groq",
-    aiModel: process.env.GROQ_MODEL || "qwen/qwen3.8-27b",
+    aiConfigured: Boolean(process.env.CLOUDFLARE_API_TOKEN && process.env.CLOUDFLARE_ACCOUNT_ID),
+    aiProvider: "Cloudflare Workers AI",
+    aiModel: process.env.CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b",
     catalogBooks: db.prepare("SELECT COUNT(*) AS count FROM books WHERE is_demo = 0").get().count
   });
 });
@@ -151,8 +151,8 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
   if (task.length > 12_000) return res.status(413).json({ error: "Текст задания слишком длинный." });
   if (images.length > 3) return res.status(400).json({ error: "Модель ИИ поддерживает не больше трёх фотографий за раз." });
   if (!task && images.length === 0) return res.status(400).json({ error: "Напиши задание или загрузи фотографию." });
-  if (!process.env.GROQ_API_KEY) {
-    return res.status(503).json({ error: "ИИ пока не подключён. Владелец проекта должен добавить GROQ_API_KEY в переменные хостинга." });
+  if (!process.env.CLOUDFLARE_API_TOKEN || !process.env.CLOUDFLARE_ACCOUNT_ID) {
+    return res.status(503).json({ error: "ИИ пока не подключён. Владелец проекта должен добавить CLOUDFLARE_ACCOUNT_ID и CLOUDFLARE_API_TOKEN в переменные хостинга." });
   }
 
   const imagePattern = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
@@ -202,29 +202,30 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 35_000);
   try {
-    const model = process.env.GROQ_MODEL || "qwen/qwen3.8-27b";
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const model = process.env.CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b";
+    const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID) + "/ai/v1/chat/completions";
+    const response = await fetch(endpoint, {
       method: "POST",
       signal: controller.signal,
-      headers: { "Authorization": "Bearer " + process.env.GROQ_API_KEY, "Content-Type": "application/json" },
+      headers: { "Authorization": "Bearer " + process.env.CLOUDFLARE_API_TOKEN, "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
         messages: [{ role: "user", content: messageContent }],
         temperature: 1.0,
         reasoning_effort: "low",
-        max_completion_tokens: 2048
+        max_tokens: 2048
       })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error("Groq API error:", response.status, data.error?.code || data.error?.message || "unknown");
+      console.error("Cloudflare Workers AI error:", response.status, data.error?.code || data.error?.message || "unknown");
       if (response.status === 429) {
-        return res.status(503).json({ error: "Бесплатный лимит Groq сейчас исчерпан. Попробуй позже." });
+        return res.status(503).json({ error: "Лимит Cloudflare Workers AI сейчас исчерпан или сервис временно недоступен. Попробуй позже." });
       }
       if (response.status === 401 || response.status === 403) {
-        return res.status(503).json({ error: "Ключ Groq не принят. Проверь GROQ_API_KEY в настройках хостинга." });
+        return res.status(503).json({ error: "Cloudflare не принял API-токен. Проверь CLOUDFLARE_API_TOKEN и права Workers AI Read." });
       }
-      return res.status(502).json({ error: "Groq не смог обработать задание. Попробуй ещё раз." });
+      return res.status(502).json({ error: "Cloudflare Workers AI не смог обработать задание. Попробуй ещё раз." });
     }
     const answer = data.choices?.[0]?.message?.content || "";
     if (!answer) return res.status(502).json({ error: "ИИ вернул пустой ответ. Попробуй ещё раз." });
@@ -235,7 +236,7 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
     });
   } catch (error) {
     return res.status(502).json({
-      error: error.name === "AbortError" ? "Groq не ответил за 35 секунд. Попробуй ещё раз." : "Не удалось связаться с сервисом ИИ."
+      error: error.name === "AbortError" ? "Cloudflare Workers AI не ответил за 35 секунд. Попробуй ещё раз." : "Не удалось связаться с сервисом ИИ."
     });
   } finally {
     clearTimeout(timeout);
