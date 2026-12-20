@@ -296,6 +296,12 @@ function spawnIfMissing(dim,id,pos,tag,name) {
     if (tag.startsWith(SURVIVOR_MARK + "_")) e.addTag(SURVIVOR_MARK);
     if (id==="apoc:runner") {
       if(name) name="§cБегущий заражённый";
+    } else if (id==="apoc:brute") {
+      try { e.addEffect("resistance", 999999, {amplifier:0,showParticles:false}); } catch {}
+      if(name) name="§4Тяжеловес";
+    } else if (id==="apoc:crawler") {
+      try { e.addEffect("speed", 999999, {amplifier:0,showParticles:false}); } catch {}
+      if(name) name="§2Ползучий заражённый";
     } else if (id==="minecraft:husk") {
       try { e.addEffect("speed", 999999, {amplifier:1,showParticles:false}); } catch {}
       if(name) name="§cБыстрый заражённый";
@@ -322,8 +328,8 @@ function populateCity(dim,origin) {
   ];
   const infectedTypes=[
     "apoc:runner","minecraft:zombie","minecraft:spider","minecraft:ravager",
-    "minecraft:cave_spider","minecraft:zombie","minecraft:witch","apoc:runner",
-    "minecraft:spider","minecraft:ravager","minecraft:cave_spider","minecraft:zombie"
+    "minecraft:cave_spider","apoc:brute","minecraft:witch","apoc:runner",
+    "minecraft:spider","apoc:crawler","minecraft:cave_spider","minecraft:zombie"
   ];
   for(let i=0;i<infectedSpots.length;i++) {
     const [dx,dy,dz]=infectedSpots[i];
@@ -540,6 +546,8 @@ function nightPressure() {
       // Keep a strict local cap so night events cannot accumulate endless mobs.
       const hostileTypes=new Set(["minecraft:zombie","minecraft:husk","minecraft:spider",
         "minecraft:cave_spider","minecraft:ravager","minecraft:witch","apoc:runner"]);
+      hostileTypes.add("apoc:brute");
+      hostileTypes.add("apoc:crawler");
       const nearby=p.dimension.getEntities({location:p.location,maxDistance:48})
         .filter(e=>hostileTypes.has(e.typeId));
       if(nearby.length>=6) continue;
