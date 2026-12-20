@@ -97,3 +97,12 @@ test("HTTP smoke tests for health, catalog and solver validation", async t => {
   });
   assert.equal(missingKey.status, 503);
 });
+
+test("frontend selectors exist in the page markup", async () => {
+  const fs = require("node:fs");
+  const html = fs.readFileSync(path.join(__dirname, "..", "public", "index.html"), "utf8");
+  const app = fs.readFileSync(path.join(__dirname, "..", "public", "app.js"), "utf8");
+  const ids = [...app.matchAll(/\\$\\("([^"]+)"\\)/g)].map(match => match[1]);
+  const missing = [...new Set(ids)].filter(id => !html.includes('id="' + id + '"'));
+  assert.deepEqual(missing, [], "missing DOM ids: " + missing.join(", "));
+});
