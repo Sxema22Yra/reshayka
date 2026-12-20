@@ -425,15 +425,18 @@ function populateCity(dim,origin) {
 const dialogueCooldown = new Map();
 const questState = new Map();
 const workerProductionCycle = new Map();
+const survivorMotion = new Map();
 
 function depositWorkerProduction(npc, item, amount) {
-  // Try to place the worker's output into a nearby chest or barrel.
+  // Distribute supplies across every nearby storage container instead of stopping at the first full chest.
   const origin = npc.location;
-  for (let radius = 1; radius <= 7; radius++) {
-    for (let dx = -radius; dx <= radius; dx++) {
-      for (let dz = -radius; dz <= radius; dz++) {
+  let remaining = amount;
+  let foundStorage = false;
+  for (let radius = 1; radius <= 7 && remaining > 0; radius++) {
+    for (let dx = -radius; dx <= radius && remaining > 0; dx++) {
+      for (let dz = -radius; dz <= radius && remaining > 0; dz++) {
         if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue;
-        for (let dy = -1; dy <= 2; dy++) {
+        for (let dy = -1; dy <= 2 && remaining > 0; dy++) {
           try {
             const block = npc.dimension.getBlock({
               x: Math.floor(origin.x) + dx,
@@ -443,21 +446,21 @@ function depositWorkerProduction(npc, item, amount) {
             if (!block || (block.typeId !== "minecraft:chest" && block.typeId !== "minecraft:barrel")) continue;
             const container = block.getComponent("minecraft:inventory")?.container;
             if (!container) continue;
-            const leftover = container.addItem(new ItemStack(item, amount));
-            if (leftover) npc.dimension.spawnItem(leftover, {
-              x: origin.x + 0.5, y: origin.y + 0.2, z: origin.z + 0.5
-            });
-            return "склад";
+            foundStorage = true;
+            const leftover = container.addItem(new ItemStack(item, remaining));
+            remaining = leftover ? leftover.amount : 0;
           } catch {}
         }
       }
     }
   }
-  // If no container is reachable, leave the supplies beside the worker rather than losing them.
-  npc.dimension.spawnItem(new ItemStack(item, amount), {
-    x: origin.x + 0.5, y: origin.y + 0.2, z: origin.z + 0.5
-  });
-  return "рядом с NPC";
+  if (remaining > 0) {
+    // Never delete production when storage is full; leave only the un-stored remainder by the worker.
+    npc.dimension.spawnItem(new ItemStack(item, remaining), {
+      x: origin.x + 0.5, y: origin.y + 0.2, z: origin.z + 0.5
+    });
+  }
+  return foundStorage ? (remaining > 0 ? "склад частично заполнен" : "общий склад") : "рядом с NPC";
 }
 const ROLE_LINES = {
   apoc_med: {
@@ -755,6 +758,15 @@ function survivorScheduleTarget(role, night, patrolIndex, anchor) {
   }
   return work[role] || beds[0];
 }
+function survivorWalkable(npc, x, z) {
+  try {
+    const px=Math.floor(x), py=Math.floor(npc.location.y), pz=Math.floor(z);
+    const ground=npc.dimension.getBlock({x:px,y:py-1,z:pz});
+    const feet=npc.dimension.getBlock({x:px,y:py,z:pz});
+    const head=npc.dimension.getBlock({x:px,y:py+1,z:pz});
+    return !!ground && !ground.isAir && !!feet && feet.isAir && !!head && head.isAir;
+  } catch { return false; }
+}
 function runSurvivorSchedule(npc, role) {
   if(!spawnAnchor || !role) return;
   let night=false;
@@ -762,15 +774,35 @@ function runSurvivorSchedule(npc, role) {
   const patrolIndex=Math.floor(cityClock/600)%3;
   const target=survivorScheduleTarget(role,night,patrolIndex,spawnAnchor);
   try {
-    const dx=target.x-npc.location.x, dy=target.y-npc.location.y, dz=target.z-npc.location.z;
+    const position=npc.location;
+    const dx=target.x-position.x, dy=target.y-position.y, dz=target.z-position.z;
     const distance=Math.hypot(dx,dz);
+    const previous=survivorMotion.get(npc.id);
+    const targetKey=Math.floor(target.x)+":"+Math.floor(target.z);
+    const moved=previous ? Math.hypot(position.x-previous.x,position.z-previous.z) : 1;
+    const stuck=previous && previous.targetKey===targetKey && distance>2 && moved<0.2
+      ? previous.stuck+1 : 0;
+    survivorMotion.set(npc.id,{x:position.x,z:position.z,targetKey,stuck});
     const teleportLimit=night?8:15;
-    if(distance>teleportLimit) {
+    if(distance>teleportLimit || stuck>=10) {
+      // Long-range recovery is reserved for a genuinely stuck villager; checkForBlocks avoids unsafe placement.
       npc.teleport(target,{dimension:npc.dimension,checkForBlocks:true});
+      survivorMotion.set(npc.id,{x:target.x,z:target.z,targetKey,stuck:0});
     } else if(distance>1.8) {
-      // Short-range steering lets villagers walk between workstations and patrol points.
+      // Pick a nearby clear walking direction, favouring the work/patrol destination.
+      const base=Math.atan2(dz,dx);
+      const offsets=[0,-0.45,0.45,-0.9,0.9,-1.45,1.45,Math.PI];
+      let chosen=null, best=-Infinity;
+      for(const offset of offsets) {
+        const angle=base+offset;
+        const vx=Math.cos(angle), vz=Math.sin(angle);
+        if(!survivorWalkable(npc,position.x+vx*1.25,position.z+vz*1.25)) continue;
+        const score=vx*(dx/distance)+vz*(dz/distance)-Math.abs(offset)*0.025;
+        if(score>best) { best=score; chosen={x:vx,z:vz}; }
+      }
+      const direction=chosen || {x:dx/distance,z:dz/distance};
       const strength=Math.min(0.045,0.018+distance*0.0015);
-      npc.applyImpulse({x:(dx/distance)*strength,y:Math.max(-0.01,Math.min(0.01,dy*0.002)),z:(dz/distance)*strength});
+      npc.applyImpulse({x:direction.x*strength,y:Math.max(-0.01,Math.min(0.01,dy*0.002)),z:direction.z*strength});
     }
   } catch {}
 }
