@@ -203,7 +203,7 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
   const messageContent = [{ type: "text", text: prompt }, ...content];
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 90_000);
+  const timeout = setTimeout(() => controller.abort(), 120_000);
   try {
     const model = process.env.CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b";
     const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID) + "/ai/v1/chat/completions";
@@ -216,7 +216,7 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
         messages: [{ role: "user", content: messageContent }],
         temperature: 0.2,
         reasoning_effort: "low",
-        max_tokens: 2048
+        max_completion_tokens: 4096
       })
     });
     const data = await response.json().catch(() => ({}));
@@ -230,8 +230,24 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
       }
       return res.status(502).json({ error: "Cloudflare Workers AI не смог обработать задание. Попробуй ещё раз." });
     }
-    const answer = data.choices?.[0]?.message?.content || "";
-    if (!answer) return res.status(502).json({ error: "ИИ вернул пустой ответ. Попробуй ещё раз." });
+    const choice = data.choices?.[0] || data.result?.choices?.[0];
+    const message = choice?.message || {};
+    const rawContent = message.content ?? choice?.text ?? data.result?.response ?? data.response ?? "";
+    const answer = typeof rawContent === "string"
+      ? rawContent.trim()
+      : Array.isArray(rawContent)
+        ? rawContent.map(part => typeof part === "string" ? part : (part?.text || "")).join("\\n").trim()
+        : "";
+    if (!answer) {
+      console.error("Cloudflare returned no answer text:", JSON.stringify({
+        finishReason: choice?.finish_reason || null,
+        completionTokens: data.usage?.completion_tokens ?? data.result?.usage?.completion_tokens ?? null,
+        promptTokens: data.usage?.prompt_tokens ?? data.result?.usage?.prompt_tokens ?? null,
+        messageKeys: Object.keys(message),
+        reasoningLength: typeof message.reasoning === "string" ? message.reasoning.length : (typeof message.reasoning_content === "string" ? message.reasoning_content.length : 0)
+      }));
+      return res.status(502).json({ error: "ИИ не успел сформировать готовое решение. Попробуй ещё раз: мы увеличили лимит ответа, чтобы он успевал завершить решение." });
+    }
     return res.json({
       answer,
       verification_status: "needs_review",
@@ -240,7 +256,7 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
   } catch (error) {
     console.error("Cloudflare Workers AI request failed:", error.name || "unknown");
     return res.status(502).json({
-      error: error.name === "AbortError" ? "Cloudflare Workers AI не ответил за 90 секунд. Попробуй ещё раз." : "Не удалось связаться с сервисом ИИ."
+      error: error.name === "AbortError" ? "Cloudflare Workers AI не ответил за 120 секунд. Попробуй ещё раз." : "Не удалось связаться с сервисом ИИ."
     });
   } finally {
     clearTimeout(timeout);
