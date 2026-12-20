@@ -20,7 +20,7 @@ test("HTTP smoke tests for health, catalog and solver validation", async t => {
   const port = await freePort();
   const child = spawn(process.execPath, [path.join(__dirname, "..", "server.js")], {
     cwd: path.join(__dirname, ".."),
-    env: { ...process.env, PORT: String(port), OPENAI_API_KEY: "", ADMIN_TOKEN: "ci-test-token" },
+    env: { ...process.env, PORT: String(port), GEMINI_API_KEY: "", ADMIN_TOKEN: "ci-test-token" },
     stdio: ["ignore", "pipe", "pipe"]
   });
   let logs = "";
