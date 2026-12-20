@@ -206,6 +206,15 @@ function makeCity(dim,origin) {
   put(dim,ox+108,oy,oz+49,"minecraft:oak_log");
   shell(dim,ox+100,oy,oz+58,9,8,4,"minecraft:mossy_stone_bricks","minecraft:spruce_planks","minecraft:dark_oak_planks");
   interior(dim,ox+100,oy,oz+58,"apartment");
+  // Furnished communal shelter: separate sleeping places and role-specific workstations.
+  const sx=ox+100, sz=oz+58;
+  for(const [dx,dz] of [[1,1],[3,1],[5,1],[1,5],[5,5]]) put(dim,sx+dx,oy+1,sz+dz,"minecraft:red_bed");
+  put(dim,sx+2,oy+1,sz+3,"minecraft:brewing_stand"); // medic
+  put(dim,sx+6,oy+1,sz+2,"minecraft:barrel");         // quartermaster
+  put(dim,sx+6,oy+1,sz+5,"minecraft:smithing_table"); // mechanic
+  put(dim,sx+2,oy+1,sz+5,"minecraft:lectern");        // scientist
+  put(dim,sx+4,oy+1,sz+3,"minecraft:bell");            // guard alarm
+  put(dim,sx+4,oy+1,sz+4,"minecraft:lantern");
   // Road barricades, lamp posts and abandoned vehicles represented by blocks.
   for(let k=0;k<10;k++) {
     const x=ox+10+k*9, z=oz+2;
@@ -489,6 +498,46 @@ function nightPressure() {
     } catch {}
   }
 }
+function survivorScheduleTarget(role, night, patrolIndex, anchor) {
+  const x=Math.floor(anchor.x)+52, y=Math.floor(anchor.y), z=Math.floor(anchor.z)+10;
+  const beds=[
+    {x:x+101.5,y:y+1,z:z+59.5},
+    {x:x+103.5,y:y+1,z:z+59.5},
+    {x:x+105.5,y:y+1,z:z+59.5},
+    {x:x+101.5,y:y+1,z:z+63.5},
+    {x:x+105.5,y:y+1,z:z+63.5}
+  ];
+  const sleepIndex={apoc_med:0,apoc_supply:1,apoc_mech:2,apoc_watch:3,apoc_scientist:4}[role] ?? 0;
+  if(night) return beds[sleepIndex];
+  const work={
+    apoc_med:{x:x+102.5,y:y+1,z:z+61.5},
+    apoc_supply:{x:x+106.5,y:y+1,z:z+60.5},
+    apoc_mech:{x:x+106.5,y:y+1,z:z+63.5},
+    apoc_scientist:{x:x+102.5,y:y+1,z:z+63.5}
+  };
+  if(role==="apoc_watch") {
+    const patrol=[
+      {x:x+110.5,y:y,z:z+60.5},
+      {x:x+108.5,y:y,z:z+67.5},
+      {x:x+99.5,y:y,z:z+65.5}
+    ];
+    return patrol[patrolIndex%patrol.length];
+  }
+  return work[role] || beds[0];
+}
+
+function runSurvivorSchedule(npc, role) {
+  if(!spawnAnchor || !role) return;
+  let night=false;
+  try { const t=world.getTimeOfDay(); night=t>=12500&&t<=23000; } catch {}
+  const patrolIndex=Math.floor(cityClock/600)%3;
+  const target=survivorScheduleTarget(role,night,patrolIndex,spawnAnchor);
+  try {
+    const dx=npc.location.x-target.x, dy=npc.location.y-target.y, dz=npc.location.z-target.z;
+    if(dx*dx+dy*dy+dz*dz>9) npc.teleport(target,{dimension:npc.dimension,checkForBlocks:true});
+  } catch {}
+}
+
 function tickSurvivorRoutines() {
   cityClock++;
   if(cityClock%200!==0) return;
@@ -498,6 +547,8 @@ function tickSurvivorRoutines() {
       const survivors=p.dimension.getEntities({tags:[SURVIVOR_MARK],location:p.location,maxDistance:180});
       for(const npc of survivors) {
         const role=roleFor(npc);
+        // Survivors follow a day/night timetable: work or patrol by day, return indoors at night.
+        runSurvivorSchedule(npc,role);
         // The settlement guard calls for help when infected approach the safehouse.
         if(role==="apoc_watch") {
           const nearby=npc.dimension.getEntities({location:npc.location,maxDistance:14})
