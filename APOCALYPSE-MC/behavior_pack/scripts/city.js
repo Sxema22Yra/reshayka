@@ -1,4 +1,4 @@
-import { world, system, ItemStack } from "@minecraft/server";
+import { world, system, ItemStack, BlockPermutation } from "@minecraft/server";
 
 // APOCALYPSE CITY SIMULATION
 // A modular ruined city with districts, interiors, infected and survivor routines.
@@ -33,6 +33,11 @@ const B = {
 };
 
 function put(dim,x,y,z,type) { jobs.push({dim,x:Math.floor(x),y:Math.floor(y),z:Math.floor(z),type}); }
+function putBed(dim,x,y,z) {
+  const px=Math.floor(x), py=Math.floor(y), pz=Math.floor(z);
+  jobs.push({dim,x:px,y:py,z:pz,permutation:{type:"minecraft:bed",states:{direction:0,head_piece_bit:false,occupied_bit:false}}});
+  jobs.push({dim,x:px,y:py,z:pz+1,permutation:{type:"minecraft:bed",states:{direction:0,head_piece_bit:true,occupied_bit:false}}});
+}
 function shell(dim,x,y,z,w,d,h,wall,floor,roof) {
   for(let ix=0;ix<w;ix++) for(let iz=0;iz<d;iz++) {
     put(dim,x+ix,y,z+iz,floor);
@@ -54,13 +59,13 @@ function interior(dim,x,y,z,kind) {
   const row=(dx1,dx2,dz,dy,t)=>{ for(let dx=dx1;dx<=dx2;dx++) if(dx!==3) p(dx,dy,dz,t); };
   // Основная мебель и функциональные зоны каждого типа здания.
   if(kind==="apartment") {
-    p(2,1,2,"minecraft:bed"); p(4,1,2,"minecraft:chest");
+    putBed(dim,x+2,y+1,z+2); p(4,1,2,"minecraft:chest");
     p(2,1,4,"minecraft:furnace"); p(4,1,4,"minecraft:bookshelf");
     p(1,1,5,"minecraft:flower_pot");
     p(5,1,2,"minecraft:barrel"); p(5,1,4,"minecraft:lantern");
     row(1,5,3,1,"minecraft:spruce_fence");
   } else if(kind==="hospital") {
-    p(2,1,2,"minecraft:white_bed"); p(4,1,2,"minecraft:white_bed");
+    putBed(dim,x+2,y+1,z+2); putBed(dim,x+4,y+1,z+2);
     p(2,1,4,"minecraft:brewing_stand"); p(4,1,4,"minecraft:cauldron");
     p(3,1,5,"minecraft:lectern"); p(5,1,5,"minecraft:chest");
     row(1,5,3,1,"minecraft:iron_bars");
@@ -102,7 +107,7 @@ function interior(dim,x,y,z,kind) {
   p(1,1,6,"minecraft:barrel");
   p(5,1,6,"minecraft:bookshelf");
   // У каждого здания есть отдельный уголок отдыха/ожидания.
-  if(kind==="hospital"||kind==="apartment") p(3,1,6,"minecraft:bed");
+  if(kind==="hospital"||kind==="apartment") putBed(dim,x+3,y+1,z+6);
   else if(kind==="school"||kind==="office") p(3,1,6,"minecraft:lectern");
   else p(3,1,6,"minecraft:composter");
 }
@@ -116,12 +121,12 @@ function upperFloor(dim,x,y,z,kind,w,d) {
   put(dim,x+1,y+3,z+d-4,"minecraft:oak_stairs");
   put(dim,x+2,y+4,z+d-4,"minecraft:lantern");
   if(kind==="hospital") {
-    put(dim,x+2,y+4,z+2,"minecraft:white_bed");
-    put(dim,x+4,y+4,z+2,"minecraft:white_bed");
+    putBed(dim,x+2,y+4,z+2);
+    putBed(dim,x+4,y+4,z+2);
     put(dim,x+2,y+4,z+4,"minecraft:cauldron");
     put(dim,x+4,y+4,z+4,"minecraft:brewing_stand");
   } else if(kind==="apartment") {
-    put(dim,x+2,y+4,z+2,"minecraft:bed");
+    putBed(dim,x+2,y+4,z+2);
     put(dim,x+4,y+4,z+2,"minecraft:bookshelf");
     put(dim,x+2,y+4,z+4,"minecraft:crafting_table");
     put(dim,x+4,y+4,z+4,"minecraft:barrel");
@@ -266,7 +271,7 @@ function makeCity(dim,origin) {
   interior(dim,ox+100,oy,oz+58,"apartment");
   // Furnished communal shelter: separate sleeping places and role-specific workstations.
   const sx=ox+100, sz=oz+58;
-  for(const [dx,dz] of [[1,1],[3,1],[5,1],[1,5],[5,5],[3,5],[7,1],[7,5]]) put(dim,sx+dx,oy+1,sz+dz,"minecraft:red_bed");
+  for(const [dx,dz] of [[1,1],[3,1],[5,1],[1,5],[5,5],[3,5],[7,1],[7,5]]) putBed(dim,sx+dx,oy+1,sz+dz);
   put(dim,sx+2,oy+1,sz+3,"minecraft:brewing_stand"); // medic
   put(dim,sx+6,oy+1,sz+2,"minecraft:barrel");         // quartermaster
   put(dim,sx+6,oy+1,sz+5,"minecraft:smithing_table"); // mechanic
@@ -680,12 +685,13 @@ function ensureShelterFacilities(dim,anchor) {
     [4,2,3,"minecraft:jukebox"],
     [4,2,4,"minecraft:bell"],
     [3,2,4,"minecraft:lantern"],
-    [4,2,6,"minecraft:red_bed"],
-    [7,2,2,"minecraft:red_bed"],
-    [7,2,6,"minecraft:red_bed"]
+    [4,2,6,"BED"],
+    [7,2,2,"BED"],
+    [7,2,6,"BED"]
   ];
   for(const [dx,dy,dz,type] of facilities) {
     try {
+      if(type==="BED") { putBed(dim,x+dx,y+dy-1,z+dz); continue; }
       const block=dim.getBlock({x:x+dx,y:y+dy-1,z:z+dz});
       if(block && (block.isAir||block.typeId===type)) block.setType(type);
     } catch {}
@@ -835,7 +841,13 @@ system.runInterval(()=>{
   let placed=0;
   while(jobs.length&&placed<180) {
     const b=jobs.shift();
-    try { const block=b.dim.getBlock({x:b.x,y:b.y,z:b.z}); if(block) block.setType(b.type); } catch {}
+    try {
+      const block=b.dim.getBlock({x:b.x,y:b.y,z:b.z});
+      if(block) {
+        if(b.permutation) block.setPermutation(BlockPermutation.resolve(b.permutation.type,b.permutation.states));
+        else block.setType(b.type);
+      }
+    } catch {}
     placed++;
   }
   // Fill caches only after every queued building and street block exists.
