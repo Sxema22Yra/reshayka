@@ -1,7 +1,7 @@
 import "./city.js";
 import "./transport.js";
 import "./construction.js";
-import { world, system, EquipmentSlot, BlockPermutation } from "@minecraft/server";
+import { world, system, EquipmentSlot, BlockPermutation, ItemStack } from "@minecraft/server";
 
 const NEEDS = new Map();
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -354,7 +354,7 @@ world.afterEvents.playerSpawn.subscribe(({ player }) => {
 
 // Поселение выживших: четыре дружелюбных жителя появляются рядом
 // с первой точкой появления игрока. Это NPC на базе жителей Minecraft;
-// индивидуальные диалоги и торговые меню пока не реализованы.
+// Их сервисы доступны через обычное взаимодействие с жителями.
 const SETTLERS = [
   { tag: "apoc_guard", name: "§6Сторож поселения", dx: 3, dz: 2 },
   { tag: "apoc_trader", name: "§eТорговец", dx: -3, dz: 2 },
