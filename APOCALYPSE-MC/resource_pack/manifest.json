@@ -7,12 +7,12 @@
     "version": [
       0,
       9,
-      4
+      5
     ],
     "min_engine_version": [
       1,
       21,
-      0
+      60
     ]
   },
   "modules": [
@@ -22,7 +22,7 @@
       "version": [
         0,
         9,
-        4
+        5
       ]
     }
   ]
