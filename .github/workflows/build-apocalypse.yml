@@ -84,8 +84,9 @@ jobs:
           transport_js = (packs[0] / "scripts/transport.js").read_text(encoding="utf-8")
           construction_js = (packs[0] / "scripts/construction.js").read_text(encoding="utf-8")
           assert "apoc_vehicle_fuel" in transport_js and "iron_ingot" in transport_js
-          assert "buildModule" in construction_js and "minecraft:iron_block" in construction_js
+          assert all(marker in construction_js for marker in ("buildModule", "shelter", "storage", "workshop", "farm"))
           assert "Three connected satellite districts" in city_js and "Independent survivor work cycles" in city_js
+          assert "depositWorkerProduction" in city_js and "minecraft:chest" in city_js
           print(f"JSON files: {len(json_files)} valid; packs, three custom infected, rideable truck service, modular construction, expanded districts, survivor work cycles, campaign, clothing insulation and loot persistence: OK")
           PY
 
