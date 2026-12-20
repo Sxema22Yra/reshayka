@@ -224,6 +224,11 @@ function makeCity(dim,origin) {
     put(dim,x+2,oy,z+1,"minecraft:yellow_concrete");
   }
   generated=true;
+  try {
+    world.setDynamicProperty("apoc_city_origin_x",Math.floor(origin.x));
+    world.setDynamicProperty("apoc_city_origin_y",Math.floor(origin.y));
+    world.setDynamicProperty("apoc_city_origin_z",Math.floor(origin.z));
+  } catch {}
   for(const p of world.getAllPlayers()) {
     try { p.sendMessage("§2[APOCALYPSE] §fГород сгенерирован: 16 зданий, улицы, кварталы и убежище."); } catch {}
   }
@@ -607,8 +612,19 @@ world.afterEvents.playerSpawn.subscribe(({player,initialSpawn})=>{
   if(!initialSpawn||generationStarted) return;
   generationStarted=true;
   cityDimension=player.dimension;
-  spawnAnchor={x:Math.floor(player.location.x),y:Math.floor(player.location.y),z:Math.floor(player.location.z)};
+  const currentAnchor={x:Math.floor(player.location.x),y:Math.floor(player.location.y),z:Math.floor(player.location.z)};
+  spawnAnchor=currentAnchor;
   try {
+    const savedX=world.getDynamicProperty("apoc_city_origin_x");
+    const savedY=world.getDynamicProperty("apoc_city_origin_y");
+    const savedZ=world.getDynamicProperty("apoc_city_origin_z");
+    if(typeof savedX==="number"&&typeof savedY==="number"&&typeof savedZ==="number") {
+      spawnAnchor={x:savedX,y:savedY,z:savedZ};
+    } else {
+      world.setDynamicProperty("apoc_city_origin_x",currentAnchor.x);
+      world.setDynamicProperty("apoc_city_origin_y",currentAnchor.y);
+      world.setDynamicProperty("apoc_city_origin_z",currentAnchor.z);
+    }
     if (world.getDynamicProperty(CITY_MARK) === true) {
       citySaved = true;
       generated = true;
