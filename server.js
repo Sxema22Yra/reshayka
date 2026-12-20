@@ -149,7 +149,7 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
   if (!Number.isInteger(grade) || grade < 5 || grade > 11) return res.status(400).json({ error: "Выбери класс от 5 до 11." });
   if (!SUBJECTS.includes(subject)) return res.status(400).json({ error: "Выбери предмет из списка." });
   if (task.length > 12_000) return res.status(413).json({ error: "Текст задания слишком длинный." });
-  if (images.length > 5) return res.status(400).json({ error: "Можно отправить не больше пяти фотографий." });
+  if (images.length > 3) return res.status(400).json({ error: "Модель ИИ поддерживает не больше трёх фотографий за раз." });
   if (!task && images.length === 0) return res.status(400).json({ error: "Напиши задание или загрузи фотографию." });
   if (!process.env.GROQ_API_KEY) {
     return res.status(503).json({ error: "ИИ пока не подключён. Владелец проекта должен добавить GROQ_API_KEY в переменные хостинга." });
