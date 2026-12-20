@@ -236,7 +236,7 @@ app.get("/api/books/:id/tasks", (req, res) => {
   const book = db.prepare("SELECT id, grade, subject, title, authors FROM books WHERE id = ? AND is_demo = 0").get(id);
   if (!book) return res.status(404).json({ error: "Учебник не найден." });
   const tasks = db.prepare(
-    "SELECT id, page, task_number, task_text, solution_school, solution_explained, verification_status FROM tasks WHERE book_id = ? ORDER BY page, task_number LIMIT 500"
+    "SELECT id, page, task_number, task_text, CASE WHEN verification_status = 'verified' THEN solution_school ELSE NULL END AS solution_school, CASE WHEN verification_status = 'verified' THEN solution_explained ELSE NULL END AS solution_explained, verification_status FROM tasks WHERE book_id = ? ORDER BY page, task_number LIMIT 500"
   ).all(id);
   res.json({ book, tasks });
 });
