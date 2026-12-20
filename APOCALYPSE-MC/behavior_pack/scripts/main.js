@@ -1,3 +1,4 @@
+import "./city.js";
 import { world, system } from "@minecraft/server";
 
 const NEEDS = new Map();
