@@ -1,4 +1,6 @@
 import "./city.js";
+import "./transport.js";
+import "./construction.js";
 import { world, system, EquipmentSlot } from "@minecraft/server";
 
 const NEEDS = new Map();
