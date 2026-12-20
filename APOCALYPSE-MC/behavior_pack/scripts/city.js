@@ -245,7 +245,7 @@ function makeCity(dim,origin) {
   interior(dim,ox+100,oy,oz+58,"apartment");
   // Furnished communal shelter: separate sleeping places and role-specific workstations.
   const sx=ox+100, sz=oz+58;
-  for(const [dx,dz] of [[1,1],[3,1],[5,1],[1,5],[5,5]]) put(dim,sx+dx,oy+1,sz+dz,"minecraft:red_bed");
+  for(const [dx,dz] of [[1,1],[3,1],[5,1],[1,5],[5,5],[3,5],[7,1],[7,5]]) put(dim,sx+dx,oy+1,sz+dz,"minecraft:red_bed");
   put(dim,sx+2,oy+1,sz+3,"minecraft:brewing_stand"); // medic
   put(dim,sx+6,oy+1,sz+2,"minecraft:barrel");         // quartermaster
   put(dim,sx+6,oy+1,sz+5,"minecraft:smithing_table"); // mechanic
@@ -357,12 +357,13 @@ function populateCity(dim,origin) {
   const survivors=[
     ["§aМедик","apoc_med"],["§eСнабженец","apoc_supply"],
     ["§bМеханик","apoc_mech"],["§6Сторож","apoc_watch"],
-    ["§dУчёный","apoc_scientist"]
+    ["§dУчёный","apoc_scientist"],["§aФермер","apoc_farmer"],
+    ["§6Повар","apoc_cook"],["§eРазведчик","apoc_scout"]
   ];
   for(let i=0;i<survivors.length;i++) {
     const [name,tag]=survivors[i];
     spawnIfMissing(dim,"minecraft:villager_v2",
-      {x:x+102+(i%3)*2+0.5,y:y,z:z+61+Math.floor(i/3)*2+0.5},
+      {x:x+101+(i%4)*2+0.5,y:y,z:z+60+Math.floor(i/4)*3+0.5},
       SURVIVOR_MARK+"_"+tag,name);
   }
   // A few infected groups at the hospital, metro and laboratory.
@@ -403,6 +404,21 @@ const ROLE_LINES = {
     hello: "§dУчёный: §fВ лаборатории остались записи о первых днях заражения.",
     task: "§dЗадание учёного: §fНайди лабораторный архив. Там может быть ответ о происхождении вспышки.",
     done: "§dУчёный: §fЭти записи меняют всё. Нужно изучить их."
+  },
+  apoc_farmer: {
+    hello: "§aФермер: §fЯ пытаюсь наладить постоянный запас еды для поселения.",
+    task: "§aЗадание фермера: §fПринеси пшеницу для нового посева.",
+    done: "§aФермер: §fОтлично. Теперь сможем пополнить продовольствие."
+  },
+  apoc_cook: {
+    hello: "§6Повар: §fЯ готовлю еду для всех, кто возвращается из города.",
+    task: "§6Задание повара: §fПринеси приготовленную курицу для общего запаса.",
+    done: "§6Повар: §fЗапасы готовы. Никто не останется голодным."
+  },
+  apoc_scout: {
+    hello: "§eРазведчик: §fЯ проверяю дороги и отмечаю безопасные маршруты.",
+    task: "§eЗадание разведчика: §fПринеси бумагу для карты ближайших кварталов.",
+    done: "§eРазведчик: §fМаршрут отмечен. Теперь ориентироваться в городе проще."
   }
 };
 
@@ -421,7 +437,10 @@ const QUEST_REQUIREMENTS = {
   apoc_supply: { item: "minecraft:bread", amount: 4, label: "хлеб для запасов убежища", reward: "minecraft:cooked_beef", rewardAmount: 4 },
   apoc_mech: { item: "minecraft:iron_ingot", amount: 3, label: "железные слитки для ремонта", reward: "minecraft:emerald", rewardAmount: 3 },
   apoc_watch: { item: "minecraft:rotten_flesh", amount: 2, label: "образцы заражённых", reward: "minecraft:bread", rewardAmount: 3 },
-  apoc_scientist: { item: "minecraft:book", amount: 1, label: "книга для лабораторного архива", reward: "minecraft:emerald", rewardAmount: 4 }
+  apoc_scientist: { item: "minecraft:book", amount: 1, label: "книга для лабораторного архива", reward: "minecraft:emerald", rewardAmount: 4 },
+  apoc_farmer: { item: "minecraft:wheat", amount: 4, label: "пшеница для посева", reward: "minecraft:bread", rewardAmount: 4 },
+  apoc_cook: { item: "minecraft:cooked_chicken", amount: 3, label: "приготовленная курица", reward: "minecraft:baked_potato", rewardAmount: 4 },
+  apoc_scout: { item: "minecraft:paper", amount: 3, label: "бумага для карты", reward: "minecraft:compass", rewardAmount: 1 }
 };
 
 function countItem(container, typeId) {
@@ -529,7 +548,10 @@ world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
       apoc_supply: { item:"minecraft:bread", amount:4, label:"4 буханки хлеба" },
       apoc_mech: { item:"minecraft:coal", amount:5, label:"5 угля" },
       apoc_watch: { item:"minecraft:torch", amount:8, label:"8 факелов" },
-      apoc_scientist: { item:"minecraft:paper", amount:6, label:"6 листов бумаги" }
+      apoc_scientist: { item:"minecraft:paper", amount:6, label:"6 листов бумаги" },
+      apoc_farmer: { item:"minecraft:wheat_seeds", amount:8, label:"8 семян пшеницы" },
+      apoc_cook: { item:"minecraft:baked_potato", amount:4, label:"4 печёных картофелины" },
+      apoc_scout: { item:"minecraft:torch", amount:8, label:"8 факелов" }
     };
     const offer=offers[role];
     if(offer) {
@@ -592,7 +614,10 @@ function ensureShelterFacilities(dim,anchor) {
     [2,2,5,"minecraft:lectern"],
     [4,2,3,"minecraft:jukebox"],
     [4,2,4,"minecraft:bell"],
-    [3,2,4,"minecraft:lantern"]
+    [3,2,4,"minecraft:lantern"],
+    [4,2,6,"minecraft:red_bed"],
+    [7,2,2,"minecraft:red_bed"],
+    [7,2,6,"minecraft:red_bed"]
   ];
   for(const [dx,dy,dz,type] of facilities) {
     try {
@@ -611,18 +636,27 @@ function survivorScheduleTarget(role, night, patrolIndex, anchor) {
     {x:x+4.5,y:y+1,z:z+1.5},
     {x:x+6.5,y:y+1,z:z+1.5},
     {x:x+2.5,y:y+1,z:z+5.5},
-    {x:x+6.5,y:y+1,z:z+5.5}
+    {x:x+6.5,y:y+1,z:z+5.5},
+    {x:x+4.5,y:y+1,z:z+5.5},
+    {x:x+7.5,y:y+1,z:z+1.5},
+    {x:x+7.5,y:y+1,z:z+5.5}
   ];
-  const sleepIndex={apoc_med:0,apoc_supply:1,apoc_mech:2,apoc_watch:3,apoc_scientist:4}[role] ?? 0;
+  const sleepIndex={apoc_med:0,apoc_supply:1,apoc_mech:2,apoc_watch:3,apoc_scientist:4,apoc_farmer:5,apoc_cook:6,apoc_scout:7}[role] ?? 0;
   if(night) return beds[sleepIndex];
   const work={
     apoc_med:{x:x+3.5,y:y+1,z:z+3.5},
     apoc_supply:{x:x+5.5,y:y+1,z:z+2.5},
     apoc_mech:{x:x+5.5,y:y+1,z:z+5.5},
-    apoc_scientist:{x:x+2.5,y:y+1,z:z+6.5}
+    apoc_scientist:{x:x+2.5,y:y+1,z:z+6.5},
+    apoc_farmer:{x:x+3.5,y:y+1,z:z+7.5},
+    apoc_cook:{x:x+7.5,y:y+1,z:z+3.5}
   };
-  if(role==="apoc_watch") {
-    const patrol=[
+  if(role==="apoc_watch"||role==="apoc_scout") {
+    const patrol=role==="apoc_scout"?[
+      {x:x+12.5,y:y,z:z+2.5},
+      {x:x+15.5,y:y,z:z+8.5},
+      {x:x+10.5,y:y,z:z+13.5}
+    ]:[
       {x:x+9.5,y:y,z:z+2.5},
       {x:x+8.5,y:y,z:z+9.5},
       {x:x-1.5,y:y,z:z+7.5}
