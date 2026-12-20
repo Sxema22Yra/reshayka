@@ -90,9 +90,9 @@ app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
     service: "reshayka",
-    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
-    aiProvider: "Google Gemini",
-    aiModel: process.env.GEMINI_MODEL || "gemini-3.8-flash",
+    aiConfigured: Boolean(process.env.GROQ_API_KEY),
+    aiProvider: "Groq",
+    aiModel: process.env.GROQ_MODEL || "qwen/qwen3.8-27b",
     catalogBooks: db.prepare("SELECT COUNT(*) AS count FROM books WHERE is_demo = 0").get().count
   });
 });
@@ -151,8 +151,8 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
   if (task.length > 12_000) return res.status(413).json({ error: "Текст задания слишком длинный." });
   if (images.length > 5) return res.status(400).json({ error: "Можно отправить не больше пяти фотографий." });
   if (!task && images.length === 0) return res.status(400).json({ error: "Напиши задание или загрузи фотографию." });
-  if (!process.env.GEMINI_API_KEY) {
-    return res.status(503).json({ error: "Бесплатный ИИ пока не подключён. Нужен GEMINI_API_KEY в переменных окружения хостинга." });
+  if (!process.env.GROQ_API_KEY) {
+    return res.status(503).json({ error: "ИИ пока не подключён. Владелец проекта должен добавить GROQ_API_KEY в переменные хостинга." });
   }
 
   const imagePattern = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
@@ -166,7 +166,7 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
     if (bytes > 6 * 1024 * 1024) return res.status(413).json({ error: "Одна фотография превышает 6 МБ." });
     totalBytes += bytes;
     if (totalBytes > 30 * 1024 * 1024) return res.status(413).json({ error: "Общий размер фотографий превышает 30 МБ." });
-    content.push({ inline_data: { mime_type: match[1] === "jpg" ? "image/jpeg" : "image/" + match[1], data: match[2] } });
+    content.push({ type: "image_url", image_url: { url: image } });
   }
 
   const configuredDailyLimit = Number(process.env.DAILY_SOLVE_LIMIT || 100);
@@ -197,39 +197,35 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
     mode === "explain" ? "В режиме «Объяснить» сделай пояснения особенно подробными, разбери смысл каждого шага." : "В режиме «В тетрадь» сделай запись компактной, но не пропускай важные действия.",
     task ? "ТЕКСТ ЗАДАНИЯ:\n" + task : "Прочитай задание с приложенных фотографий."
   ].join("\n\n");
-  content.push({ text: prompt });
+  const messageContent = [{ type: "text", text: prompt }, ...content];
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 45_000);
+  const timeout = setTimeout(() => controller.abort(), 35_000);
   try {
-    const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+    const model = process.env.GROQ_MODEL || "qwen/qwen3.8-27b";
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       signal: controller.signal,
-      headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "Content-Type": "application/json" },
+      headers: { "Authorization": "Bearer " + process.env.GROQ_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [{ role: "user", parts: content }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 2048, thinkingConfig: { thinkingLevel: "LOW" } }
+        model,
+        messages: [{ role: "user", content: messageContent }],
+        temperature: 0.2,
+        max_completion_tokens: 2048
       })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error("Gemini API error:", response.status, data.error?.status || data.error?.message || "unknown");
+      console.error("Groq API error:", response.status, data.error?.code || data.error?.message || "unknown");
       if (response.status === 429) {
-        return res.status(503).json({ error: "Бесплатный лимит ИИ на данный момент исчерпан. Попробуй позже." });
-      }
-      if (response.status === 503) {
-        return res.status(503).json({ error: "Google Gemini сейчас перегружен. Попробуй ещё раз чуть позже." });
+        return res.status(503).json({ error: "Бесплатный лимит Groq сейчас исчерпан. Попробуй позже." });
       }
       if (response.status === 401 || response.status === 403) {
-        return res.status(503).json({ error: "Ключ Google Gemini не принят. Проверь настройки GEMINI_API_KEY в хостинге." });
+        return res.status(503).json({ error: "Ключ Groq не принят. Проверь GROQ_API_KEY в настройках хостинга." });
       }
-      return res.status(502).json({ error: "Google Gemini не смог обработать задание. Попробуй ещё раз." });
+      return res.status(502).json({ error: "Groq не смог обработать задание. Попробуй ещё раз." });
     }
-    const answer = (data.candidates || [])
-      .flatMap(candidate => candidate.content?.parts || [])
-      .filter(part => typeof part.text === "string")
-      .map(part => part.text).join("\n");
+    const answer = data.choices?.[0]?.message?.content || "";
     if (!answer) return res.status(502).json({ error: "ИИ вернул пустой ответ. Попробуй ещё раз." });
     return res.json({
       answer,
@@ -238,7 +234,7 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
     });
   } catch (error) {
     return res.status(502).json({
-      error: error.name === "AbortError" ? "Превышено время ожидания. Попробуй ещё раз." : "Не удалось связаться с сервисом ИИ."
+      error: error.name === "AbortError" ? "Groq не ответил за 35 секунд. Попробуй ещё раз." : "Не удалось связаться с сервисом ИИ."
     });
   } finally {
     clearTimeout(timeout);
