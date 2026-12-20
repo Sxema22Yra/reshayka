@@ -18,6 +18,15 @@
       "spawn_egg": {
         "base_color": "#59664b",
         "overlay_color": "#342d2a"
+      },
+      "animations": {
+        "walk": "animation.apoc_runner.walk",
+        "movement_controller": "controller.animation.apoc_runner"
+      },
+      "scripts": {
+        "animate": [
+          "movement_controller"
+        ]
       }
     }
   }
