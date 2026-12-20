@@ -115,3 +115,88 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   system.runTimeout(() => ensureSettlers(player), 40);
 });
 
+// === СЮЖЕТ, СОБЫТИЯ И ПЕРВЫЕ ПОСТРОЙКИ APOCALYPSE ===
+// Постройки создаются блоками в мире рядом с первой точкой появления.
+// Это стартовый набор модульных строений, а не полноценная карта мегаполиса.
+const STORY = new Map();
+const BUILT = new Set();
+const STORY_STEPS = [
+  { at: 20, title: "ГОЛОС ИЗ РАДИО", body: "В старом радио послышался сигнал. Найдите источник связи." },
+  { at: 6000, title: "ПРОПАВШИЙ КАРАВАН", body: "Торговец сообщил о пропавшем караване. Осмотрите дорогу за поселением." },
+  { at: 12000, title: "СЛЕД ЛАБОРАТОРИИ", body: "Механик нашёл координаты заброшенного исследовательского комплекса." },
+  { at: 18000, title: "ПОСЛЕДНЯЯ ЗАПИСЬ", body: "В поселение попала запись учёного. Тайна заражения ещё не раскрыта." }
+];
+const RANDOM_EVENTS = [
+  "§eСобытие: §fВ поселение поступил слабый радиосигнал.",
+  "§eСобытие: §fТорговец обнаружил свежие следы у старой дороги.",
+  "§eСобытие: §fНад городом сгущается туман. Будьте внимательны.",
+  "§eСобытие: §fМедик просит найти припасы для поселения.",
+  "§eСобытие: §fМеханик услышал странный шум со стороны гаражей."
+];
+
+function putBlock(dim, x, y, z, type) {
+  try { const b = dim.getBlock({ x, y, z }); if (b) b.setType(type); } catch {}
+}
+function buildBox(dim, x, y, z, w, h, d, wall, floor) {
+  for (let ix = 0; ix < w; ix++) for (let iz = 0; iz < d; iz++) {
+    putBlock(dim, x+ix, y, z+iz, floor);
+    for (let iy = 1; iy <= h; iy++) {
+      const edge = ix===0 || iz===0 || ix===w-1 || iz===d-1;
+      if (edge) putBlock(dim,x+ix,y+iy,z+iz,wall);
+    }
+  }
+  for (let ix=0;ix<w;ix++) for(let iz=0;iz<d;iz++) putBlock(dim,x+ix,y+h+1,z+iz,"minecraft:spruce_planks");
+  // Оставляем вход и несколько оконных проёмов.
+  for(let iy=1;iy<=2;iy++) putBlock(dim,x+Math.floor(w/2),y+iy,z, "minecraft:air");
+  for(let iy=2;iy<=3;iy++) {
+    putBlock(dim,x+1,y+iy,z+Math.floor(d/2),"minecraft:glass_pane");
+    putBlock(dim,x+w-2,y+iy,z+Math.floor(d/2),"minecraft:glass_pane");
+  }
+}
+function buildStarterSettlement(player) {
+  const key = player.id;
+  if (BUILT.has(key)) return;
+  BUILT.add(key);
+  const dim = player.dimension, x = Math.floor(player.location.x)+10, y = Math.floor(player.location.y), z = Math.floor(player.location.z)+10;
+  // Медпункт, мастерская, склад и жилой дом — с простыми внутренними предметами.
+  buildBox(dim,x,y,z,7,4,7,"minecraft:stone_bricks","minecraft:oak_planks");
+  buildBox(dim,x+10,y,z,7,4,7,"minecraft:deepslate_bricks","minecraft:stone");
+  buildBox(dim,x,y,z+10,7,4,7,"minecraft:oak_planks","minecraft:spruce_planks");
+  buildBox(dim,x+10,y,z+10,7,4,7,"minecraft:mossy_stone_bricks","minecraft:oak_planks");
+  putBlock(dim,x+3,y+1,z+3,"minecraft:bed");
+  putBlock(dim,x+12,y+1,z+3,"minecraft:crafting_table");
+  putBlock(dim,x+13,y+1,z+3,"minecraft:anvil");
+  putBlock(dim,x+3,y+1,z+13,"minecraft:barrel");
+  putBlock(dim,x+13,y+1,z+13,"minecraft:campfire");
+  putBlock(dim,x+3,y+1,z+5,"minecraft:lantern");
+  putBlock(dim,x+13,y+1,z+5,"minecraft:lantern");
+  try { player.onScreenDisplay.setTitle("§2ПОСЕЛЕНИЕ «НАДЕЖДА»", { subtitle: "§fПервые укрытия построены" }); } catch {}
+}
+
+function advanceStory(player) {
+  const data = STORY.get(player.id) || { ticks: 0, step: 0, eventAt: 0 };
+  data.ticks++;
+  if (data.step < STORY_STEPS.length && data.ticks >= STORY_STEPS[data.step].at) {
+    const s = STORY_STEPS[data.step++];
+    try {
+      player.onScreenDisplay.setTitle("§6"+s.title, { subtitle: "§f"+s.body });
+      player.sendMessage("§6[СЮЖЕТ] §f"+s.body);
+    } catch {}
+  }
+  if (data.ticks - data.eventAt >= 9000) {
+    data.eventAt = data.ticks;
+    if (Math.random() < 0.65) {
+      const msg = RANDOM_EVENTS[Math.floor(Math.random()*RANDOM_EVENTS.length)];
+      try { player.sendMessage(msg); } catch {}
+    }
+  }
+  STORY.set(player.id, data);
+}
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (!initialSpawn) return;
+  system.runTimeout(() => buildStarterSettlement(player), 60);
+});
+system.runInterval(() => {
+  for (const player of world.getAllPlayers()) advanceStory(player);
+}, 20);
+
