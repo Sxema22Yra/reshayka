@@ -11,6 +11,8 @@ const jobs = [];
 const residents = new Map();
 let generationStarted = false;
 let generated = false;
+let citySaved = false;
+let cachesFilled = false;
 let spawnAnchor = null;
 let cityDimension = null;
 let cityClock = 0;
@@ -413,8 +415,14 @@ world.afterEvents.playerSpawn.subscribe(({player,initialSpawn})=>{
   generationStarted=true;
   cityDimension=player.dimension;
   spawnAnchor={x:Math.floor(player.location.x),y:Math.floor(player.location.y),z:Math.floor(player.location.z)};
+  try {
+    if (world.getDynamicProperty(CITY_MARK) === true) {
+      citySaved = true;
+      generated = true;
+      return;
+    }
+  } catch {}
   system.runTimeout(()=>makeCity(cityDimension,spawnAnchor),80);
-  system.runTimeout(()=>fillCityCaches(cityDimension,spawnAnchor),260);
   system.runTimeout(()=>populateCity(cityDimension,spawnAnchor),1400);
 });
 system.runInterval(()=>{
@@ -423,6 +431,15 @@ system.runInterval(()=>{
     const b=jobs.shift();
     try { const block=b.dim.getBlock({x:b.x,y:b.y,z:b.z}); if(block) block.setType(b.type); } catch {}
     placed++;
+  }
+  // Fill caches only after every queued building and street block exists.
+  if (generated && jobs.length === 0 && !cachesFilled && cityDimension && spawnAnchor) {
+    fillCityCaches(cityDimension,spawnAnchor);
+    cachesFilled = true;
+  }
+  // Remember that the city was generated so rejoining never rebuilds it over player changes.
+  if (generated && jobs.length === 0 && !citySaved) {
+    try { world.setDynamicProperty(CITY_MARK,true); citySaved = true; } catch {}
   }
   tickSurvivorRoutines();
 },1);
