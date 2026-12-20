@@ -4,6 +4,11 @@ on:
     branches: [main]
     paths:
       - "server.js"
+      - "grade-guidance.js"
+      - "README.md"
+      - "docs/**"
+      - "railway.json"
+      - ".env.example"
       - "public/**"
       - "tests/**"
       - "package.json"
@@ -25,10 +30,11 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Syntax checks
         run: |
           node --check server.js
+          node --check grade-guidance.js
           node --check public/app.js
       - name: Automated API tests
         run: npm test
