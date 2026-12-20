@@ -218,7 +218,7 @@ world.afterEvents.playerSpawn.subscribe(({player,initialSpawn})=>{
   cityDimension=player.dimension;
   spawnAnchor={x:Math.floor(player.location.x),y:Math.floor(player.location.y),z:Math.floor(player.location.z)};
   system.runTimeout(()=>makeCity(cityDimension,spawnAnchor),80);
-  system.runTimeout(()=>populateCity(cityDimension,spawnAnchor),240);
+  system.runTimeout(()=>populateCity(cityDimension,spawnAnchor),1400);
 });
 system.runInterval(()=>{
   let placed=0;
