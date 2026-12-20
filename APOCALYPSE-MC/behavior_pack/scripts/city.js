@@ -73,7 +73,7 @@ function interior(dim,x,y,z,kind) {
   } else if(kind==="school") {
     p(2,1,2,"minecraft:lectern"); p(4,1,2,"minecraft:bookshelf");
     p(2,1,4,"minecraft:oak_stairs"); p(4,1,4,"minecraft:oak_stairs");
-    p(3,1,5,"minecraft:chalkboard");
+    p(3,1,5,"minecraft:bookshelf");
     p(1,1,2,"minecraft:barrel"); p(5,1,2,"minecraft:chest");
     row(1,5,3,1,"minecraft:oak_fence");
   } else if(kind==="station") {
