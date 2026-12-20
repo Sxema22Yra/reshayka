@@ -20,7 +20,7 @@
         "overlay_color": "#241f1c"
       },
       "animations": {
-        "walk": "animation.apoc_runner.walk",
+        "walk": "animation.apoc_brute.walk",
         "movement_controller": "controller.animation.apoc_runner"
       },
       "scripts": {
