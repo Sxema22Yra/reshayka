@@ -93,6 +93,7 @@ jobs:
           assert "Three connected satellite districts" in city_js and "Independent survivor work cycles" in city_js
           assert "depositWorkerProduction" in city_js and "minecraft:chest" in city_js
           assert "npc.applyImpulse" in city_js
+          assert "continuous two-leg avenue" in city_js
           assert "updateGeneratorLights" in main_js and "minecraft:lit_redstone_lamp" in main_js
           assert "apoc_construction_registry_v1" in construction_js
           print(f"JSON files: {len(json_files)} valid; packs, three custom infected, rideable truck service, modular construction, expanded districts, survivor work cycles, campaign, clothing insulation and loot persistence: OK")
