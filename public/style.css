@@ -19,3 +19,78 @@
 .verified-answer summary{font-size:10px;color:var(--blue);cursor:pointer;font-weight:800}
 
 .solution.error{border-color:#d95b7080}
+
+
+/* Редизайн 2026: светлая учебная студия */
+:root{
+  --bg:#f5f7fc;--panel:#ffffff;--panel2:#f0f4fb;--line:#e3e9f3;
+  --text:#18243a;--muted:#68768d;--mint:#287b68;--blue:#4778d8;--violet:#8063c9;--radius:24px;
+}
+html{scroll-padding-top:24px}
+body{background:radial-gradient(ellipse at 12% 0%,#e5f1ff 0,transparent 36%),radial-gradient(ellipse at 92% 22%,#eee8ff 0,transparent 31%),var(--bg);color:var(--text)}
+.ambient{opacity:.18;filter:blur(115px)}
+.ambient-one{background:#8bbcff}.ambient-two{background:#c2a9ff}
+.topbar{height:78px;border-bottom:1px solid #dce4f0;background:#ffffffb8;backdrop-filter:blur(18px)}
+.brand{color:#17253c;letter-spacing:-.8px}.brand-mark{background:linear-gradient(135deg,#b8f0d8,#b9d2ff);color:#163c4a;box-shadow:0 5px 16px #5a9a8a26}
+.brand-dot{color:#4789c9}
+.top-nav{color:#65738a}.top-nav a:hover,.hero-link:hover{color:#287b68}
+.free-pill{border-color:#c8e8dc;color:#287b68;background:#effaf5}
+.free-pill span,.live-dot{background:#38a783;box-shadow:0 0 10px #38a78355}
+.eyebrow{color:#347d70}
+.hero{min-height:535px;padding-top:76px;padding-bottom:60px}
+h1{color:#17243a;letter-spacing:-3.8px}
+.hero h1 span{background:linear-gradient(90deg,#287b68,#4778d8 75%);background-clip:text;-webkit-background-clip:text}
+.hero-lead{color:#65748a}
+.hero-points{color:#52637b}
+.hero-link{color:#287b68}
+.orbit{border-color:#7fa5d52b}
+.study-card{border:1px solid #d9e4f3;background:linear-gradient(145deg,#fff,#f0f5ff);box-shadow:0 26px 70px #314b751c}
+.study-top{color:#77869c}.study-equation{color:#1d2c45}
+.study-line{background:#dce5f1}.study-answer{background:#e5f6ef;color:#287b68}
+.floating-note{border:1px solid #e1e8f2;background:#ffffffed;box-shadow:0 14px 38px #2e47751a}
+.floating-note small{color:#78869a}
+.note-icon,.book-icon{background:#e8f6f0;color:#287b68}
+.section-heading h2,.how-section h2{color:#1b2940}
+.section-heading>p{color:#748198}
+.solver-card{border:1px solid #e0e7f1;background:#ffffff;box-shadow:0 22px 65px #30496f12}
+.step-label>span:first-child{background:#e9f5f0;color:#287b68}
+select,input,textarea{border-color:#dce4ef;background:#f8faff;color:#1e2b42}
+select:focus,input:focus,textarea:focus{border-color:#73b7a2;box-shadow:0 0 0 4px #3b9c7c15}
+textarea::placeholder,input::placeholder{color:#98a4b6}
+.upload-area{border-color:#c9d7e8;background:#f8faff}
+.upload-symbol{background:#eaf1ff;color:#4778d8}
+.secondary-btn{border-color:#d5dfed;background:#fff;color:#40536e}
+.mode{border-color:#e0e7f1;background:#f8faff;color:#75839a}
+.mode>span{background:#eaf0f8}
+.mode b{color:#26364e}
+.mode.active{border-color:#8bc8b4;background:#eff9f4}
+.mode.active>span{color:#287b68;background:#dff2e9}
+.primary-btn{background:linear-gradient(100deg,#a9e8ce,#b8d5ff);color:#163449;box-shadow:0 10px 25px #5e9f9828}
+.primary-btn:hover{filter:saturate(1.08) brightness(1.02)}
+.fine-print{color:#8a96a8}
+.solution{border-color:#c8e6d8;background:#f4fbf7;color:#24384a}
+.photo-card{border-color:#e0e7f1;background:#fff}
+.photo-card span{color:#748198}
+.remove-photo{box-shadow:0 2px 8px #18243a33}
+.empty-state{border-color:#d5dfed;background:#ffffffa8;color:#75839a}
+.empty-state>span{color:#478d7c}.empty-state b{color:#25354c}
+.book-item{border-color:#e0e7f1;background:#fff;box-shadow:0 6px 20px #30496f0a}
+.book-item p{color:#718097}
+.book-open{border-color:#c8e6d8;background:#eff9f4;color:#287b68}
+.book-task-list{border-color:#e5eaf2}.task-entry{border-color:#edf0f5}.task-entry b{color:#287b68}.task-entry p{color:#34445c}
+.verified-answer{border-color:#c8e6d8;background:#f3faf6}.verified-answer>b{color:#287b68}.verified-answer>p,.verified-answer details p{color:#34445c}.verified-answer summary{color:#4778d8}
+.solution.error{border-color:#e8a8b3;background:#fff7f8;color:#8d3446}
+.how-grid article{border-color:#e1e8f1;background:#ffffff;box-shadow:0 10px 28px #30496f0a}
+.how-grid article>span{color:#347d70}.how-grid p{color:#758198}
+footer{border-color:#dfe6f0;color:#78859a}footer .brand{color:#26354b}
+::selection{background:#ccebdd;color:#173a34}
+button,select,a{ -webkit-tap-highlight-color:transparent }
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #76b9a3;outline-offset:3px}
+@media(max-width:760px){
+ .topbar{background:#ffffffdf}
+ .hero{padding-top:54px}
+ .hero-art{max-width:460px;width:100%;margin:auto}
+ .solver-card{box-shadow:0 14px 38px #30496f12}
+ footer{border-color:#dfe6f0}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
