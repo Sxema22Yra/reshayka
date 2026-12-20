@@ -210,7 +210,8 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
       body: JSON.stringify({
         model,
         messages: [{ role: "user", content: messageContent }],
-        temperature: 0.2,
+        temperature: 1.0,
+        reasoning_effort: "low",
         max_completion_tokens: 2048
       })
     });
