@@ -107,6 +107,8 @@ function makeCity(dim,origin) {
     const [name,kind,w,d,h,wall]=spec;
     shell(dim,x+5,oy,z+5,w,d,h,wall,B.floor,B.roof);
     interior(dim,x+5,oy,z+5,kind);
+    // Searchable supply cache in each building; contents are filled after block placement.
+    put(dim,x+8,oy+1,z+8,"minecraft:chest");
     // Damaged facade, alley debris and street furniture.
     put(dim,x+5,oy+1,z+3,"minecraft:cracked_stone_bricks");
     put(dim,x+1,oy+1,z+14,"minecraft:dead_bush");
@@ -146,6 +148,36 @@ function makeCity(dim,origin) {
     try { p.sendMessage("§2[APOCALYPSE] §fГород сгенерирован: 16 зданий, улицы, кварталы и убежище."); } catch {}
   }
 }
+
+const LOOT_TABLES = [
+  [["minecraft:bread",2,4],["minecraft:iron_ingot",1,3],["minecraft:torch",4,8]],
+  [["minecraft:paper",2,6],["minecraft:book",1,2],["minecraft:glass_bottle",1,3]],
+  [["minecraft:cooked_beef",1,3],["minecraft:carrot",2,5],["minecraft:water_bucket",1,1]],
+  [["minecraft:leather",1,4],["minecraft:string",2,5],["minecraft:coal",2,6]],
+  [["minecraft:arrow",2,8],["minecraft:shield",1,1],["minecraft:iron_nugget",2,6]]
+];
+
+function fillCityCaches(dim, origin) {
+  const ox=Math.floor(origin.x)-48, oy=Math.floor(origin.y), oz=Math.floor(origin.z)-48;
+  for(let bx=0;bx<4;bx++) for(let bz=0;bz<4;bz++) {
+    const pos={x:ox+bx*28+8,y:oy+1,z:oz+bz*28+8};
+    try {
+      const block=dim.getBlock(pos);
+      if(!block || block.typeId!=="minecraft:chest") continue;
+      const inventory=block.getComponent("minecraft:inventory")?.container;
+      if(!inventory) continue;
+      const table=LOOT_TABLES[(bx*4+bz)%LOOT_TABLES.length];
+      for(let i=0;i<table.length;i++) {
+        const [type,min,max]=table[i];
+        const amount=min+Math.floor(Math.random()*(max-min+1));
+        inventory.setItem(i,new ItemStack(type,amount));
+      }
+      // A few caches contain a rare extra supply item.
+      if((bx+bz)%3===0) inventory.setItem(5,new ItemStack("minecraft:golden_apple",1));
+    } catch {}
+  }
+}
+
 function spawnIfMissing(dim,id,pos,tag,name) {
   try {
     if(dim.getEntities({tags:[tag],location:pos,maxDistance:160}).length) return;
@@ -373,6 +405,7 @@ world.afterEvents.playerSpawn.subscribe(({player,initialSpawn})=>{
   cityDimension=player.dimension;
   spawnAnchor={x:Math.floor(player.location.x),y:Math.floor(player.location.y),z:Math.floor(player.location.z)};
   system.runTimeout(()=>makeCity(cityDimension,spawnAnchor),80);
+  system.runTimeout(()=>fillCityCaches(cityDimension,spawnAnchor),260);
   system.runTimeout(()=>populateCity(cityDimension,spawnAnchor),1400);
 });
 system.runInterval(()=>{
