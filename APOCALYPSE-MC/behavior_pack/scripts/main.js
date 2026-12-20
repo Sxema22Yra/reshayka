@@ -517,7 +517,6 @@ function buildStarterSettlement(player) {
   if (BUILT.has(key)) return;
   try { if (player.getDynamicProperty("apoc_base_built") === true) { BUILT.add(key); return; } } catch {}
   BUILT.add(key);
-  try { player.setDynamicProperty("apoc_base_built", true); } catch {}
   const dim = player.dimension, x = Math.floor(player.location.x)+150, y = Math.floor(player.location.y), z = Math.floor(player.location.z)+12;
   // Медпункт, мастерская, склад и жилой дом — с простыми внутренними предметами.
   buildBox(dim,x,y,z,7,4,7,"minecraft:stone_bricks","minecraft:oak_planks");
@@ -544,6 +543,8 @@ function buildStarterSettlement(player) {
   putBlock(dim,x+13,y+1,z+13,"minecraft:campfire");
   putBlock(dim,x+3,y+1,z+5,"minecraft:lantern");
   putBlock(dim,x+13,y+1,z+5,"minecraft:lantern");
+  // Persist completion only after all starter structures have been placed.
+  try { player.setDynamicProperty("apoc_base_built", true); } catch {}
   try { player.onScreenDisplay.setTitle("§2ПОСЕЛЕНИЕ «НАДЕЖДА»", { subtitle: "§fПервые укрытия построены" }); } catch {}
 }
 
