@@ -20,6 +20,7 @@ function loadNeeds(player) {
     thirst: clamp(read("thirst", 100), 0, 100),
     energy: clamp(read("energy", 100), 0, 100),
     temperature: clamp(read("temperature", 20), -20, 50),
+    infection: clamp(read("infection", 0), 0, 100),
     ticks: 0
   };
 }
@@ -28,6 +29,7 @@ function saveNeeds(player, value) {
     player.setDynamicProperty("apoc_thirst", value.thirst);
     player.setDynamicProperty("apoc_energy", value.energy);
     player.setDynamicProperty("apoc_temperature", value.temperature);
+    player.setDynamicProperty("apoc_infection", value.infection);
   } catch {}
 }
 function getNeeds(player) {
@@ -66,7 +68,8 @@ function statusText(n) {
   const thirst = n.thirst < 25 ? "§cСильная жажда" : n.thirst < 50 ? "§eНужно пить" : "§bЖажда";
   const energy = n.energy < 25 ? "§cИстощение" : n.energy < 50 ? "§eУсталость" : "§aЭнергия";
   const temp = n.temperature < 5 ? "§bХолодно" : n.temperature > 35 ? "§cЖарко" : "§fКомфортно";
-  return `§6APOCALYPSE §8| ${thirst}: §f${Math.round(n.thirst)}% §8| ${energy}: §f${Math.round(n.energy)}% §8| ${temp}: §f${Math.round(n.temperature)}°`;
+  const infection = n.infection >= 70 ? "§cЗаражение" : n.infection >= 30 ? "§eРиск заражения" : "§aЗдоровье";
+  return `§6APOCALYPSE §8| ${thirst}: §f${Math.round(n.thirst)}% §8| ${energy}: §f${Math.round(n.energy)}% §8| ${temp}: §f${Math.round(n.temperature)}° §8| ${infection}: §f${Math.round(n.infection)}%`;
 }
 
 function nearCampfire(player) {
@@ -94,6 +97,25 @@ world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
     source.onScreenDisplay.setActionBar("§bВы утолили жажду (+35%)");
     return;
   }
+  if (itemStack.typeId === "minecraft:rotten_flesh") {
+    n.infection = clamp(n.infection + 18, 0, 100);
+    source.sendMessage("§c[ЗДОРОВЬЕ] §fИспорченная пища повышает риск заражения.");
+    return;
+  }
+  if (itemStack.typeId === "minecraft:honey_bottle") {
+    n.infection = clamp(n.infection - 20, 0, 100);
+    source.sendMessage("§a[ЗДОРОВЬЕ] §fСостояние немного улучшилось.");
+    return;
+  }
+  if (itemStack.typeId === "minecraft:milk_bucket") {
+    n.infection = clamp(n.infection - 35, 0, 100);
+    source.sendMessage("§a[ЗДОРОВЬЕ] §fВы очистили организм от части негативных эффектов.");
+    return;
+  }
+  if (itemStack.typeId === "minecraft:golden_apple") {
+    n.infection = clamp(n.infection - 15, 0, 100);
+    n.energy = clamp(n.energy + 25, 0, 100);
+  }
   if (FOOD.has(itemStack.typeId)) {
     n.energy = clamp(n.energy + 18, 0, 100);
     source.onScreenDisplay.setActionBar("§aВы восстановили силы (+18%)");
@@ -116,6 +138,8 @@ system.runInterval(() => {
         if (n.energy <= 5) player.addEffect("slowness", 120, { amplifier: 0, showParticles: false });
         if (n.temperature <= -5) player.addEffect("slowness", 120, { amplifier: 0, showParticles: false });
         if (n.temperature >= 43) player.addEffect("weakness", 120, { amplifier: 0, showParticles: false });
+        if (n.infection >= 70) player.addEffect("weakness", 120, { amplifier: 0, showParticles: false });
+        if (n.infection >= 90) player.addEffect("slowness", 120, { amplifier: 0, showParticles: false });
       } catch {}
     }
     try { player.onScreenDisplay.setActionBar(statusText(n)); } catch {}
