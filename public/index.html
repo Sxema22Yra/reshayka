@@ -3,80 +3,71 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f8ff">
-  <title>Решайка — школьный помощник</title>
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Решайка — бесплатный школьный помощник. Разбирай задания по шагам и учись понимать решения.">
+  <title>Решайка — разберём вместе</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="topbar">
-    <a class="brand" href="/">🎓 решайка</a>
-    <span class="free-pill">Бесплатно</span>
+    <a class="brand" href="/" aria-label="Решайка — главная"><span class="brand-mark">р</span><span>решайка<span class="brand-dot">.</span></span></a>
+    <nav class="top-nav"><a href="#solver">Решатель</a><a href="#catalog">Каталог</a><a href="#how">Как это работает</a></nav>
+    <span class="free-pill"><span></span> Бесплатный помощник</span>
   </header>
-
-  <main class="main">
+  <main>
     <section class="hero">
-      <span class="eyebrow">ТВОЙ ШКОЛЬНЫЙ ПОМОЩНИК</span>
-      <h1>Сфотографируй.<br><span>Получи решение!</span></h1>
-      <p>Выбери предмет и класс, загрузи задание — мы разберём его по шагам.</p>
-    </section>
-
-    <section class="solver-card">
-      <label for="solverSubject">1. Выбери предмет</label>
-      <select id="solverSubject">
-        <option value="">Выбери предмет</option>
-        <option>Математика</option>
-        <option>Алгебра</option>
-        <option>Геометрия</option>
-        <option>Русский язык</option>
-        <option>Физика</option>
-        <option>Биология</option>
-      </select>
-
-      <label for="solverGrade">2. Выбери класс</label>
-      <select id="solverGrade">
-        <option value="">Выбери класс</option>
-        <option value="5">5 класс</option>
-        <option value="6">6 класс</option>
-        <option value="7">7 класс</option>
-        <option value="8">8 класс</option>
-        <option value="9">9 класс</option>
-        <option value="10">10 класс</option>
-        <option value="11">11 класс</option>
-      </select>
-
-      <label>3. Добавь фотографию задания</label>
-      <label class="upload-area" for="taskPhoto">
-        <span class="upload-icon">📷</span>
-        <strong>Нажми, чтобы загрузить фото</strong>
-        <span>Или выбери фотографию из галереи</span>
-      </label>
-      <input id="taskPhoto" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-      <div id="photoPreview" class="photo-preview"></div>
-
-      <label for="taskInput">Или напиши задание текстом</label>
-      <textarea id="taskInput" rows="3" placeholder="Напиши условие задания..."></textarea>
-
-      <div class="mode-switch">
-        <button class="mode active" data-mode="school" type="button">В тетрадь</button>
-        <button class="mode" data-mode="explain" type="button">Объяснить</button>
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="spark">✦</span> УЧЁБА СТАНОВИТСЯ ПОНЯТНЕЕ</div>
+        <h1>Не просто ответ.<br><span>Понимание темы.</span></h1>
+        <p class="hero-lead">Загрузи задание или напиши его — разберём решение понятными школьными шагами.</p>
+        <div class="hero-points"><span>✓ 5–11 классы</span><span>✓ 6 предметов</span><span>✓ Без регистрации</span></div>
+        <a class="hero-link" href="#solver">Попробовать решатель <span>↓</span></a>
       </div>
-
-      <button class="primary-btn solve-btn" id="solveBtn" type="button">
-        Решить задание ✦
-      </button>
-
-      <div id="solution" class="solution hidden" aria-live="polite"></div>
-
-      <p class="fine-print">
-        Решения создаются искусственным интеллектом и могут содержать ошибки.
-      </p>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+        <div class="floating-note note-top"><span class="note-icon">✓</span><span><b>По шагам</b><small>Понятное объяснение</small></span></div>
+        <div class="study-card"><div class="study-top"><span>ТВОЯ УЧЁБА</span><span class="live-dot"></span></div><div class="study-equation">x + 7 = 15</div><div class="study-line"></div><div class="study-line short"></div><div class="study-answer"><span>Ответ</span><b>x = 8</b></div></div>
+        <div class="floating-note note-bottom"><span class="book-icon">✎</span><span><b>В тетрадь</b><small>Аккуратное оформление</small></span></div>
+      </div>
     </section>
+    <section class="solver-section" id="solver">
+      <div class="section-heading"><div><div class="eyebrow">ТВОЙ ПОМОЩНИК</div><h2>Разберём задание</h2></div><p>Заполни пару полей — и можно начинать.</p></div>
+      <div class="solver-card">
+        <div class="step-label"><span>01</span><label for="solverSubject">Выбери предмет</label></div>
+        <div class="select-grid">
+          <select id="solverSubject"><option value="">Предмет</option><option>Математика</option><option>Алгебра</option><option>Геометрия</option><option>Русский язык</option><option>Физика</option><option>Биология</option></select>
+          <select id="solverGrade"><option value="">Класс</option><option value="5">5 класс</option><option value="6">6 класс</option><option value="7">7 класс</option><option value="8">8 класс</option><option value="9">9 класс</option><option value="10">10 класс</option><option value="11">11 класс</option></select>
+        </div>
+        <div class="step-label"><span>02</span><label for="taskInput">Добавь условие задания</label></div>
+        <textarea id="taskInput" rows="4" maxlength="12000" placeholder="Например: Реши уравнение 3x + 5 = 20..."></textarea>
+        <div class="upload-area" id="dropArea">
+          <input id="taskPhoto" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+          <div class="upload-symbol">＋</div><div><b>Прикрепить фотографию</b><small>JPG, PNG или WEBP · до 5 фото по 6 МБ</small></div>
+          <button type="button" class="secondary-btn" id="choosePhoto">Выбрать фото</button>
+        </div>
+        <div id="photoPreview" class="photo-preview" aria-live="polite"></div>
+        <div class="step-label mode-label"><span>03</span><span>Как показать решение?</span></div>
+        <div class="mode-switch" role="group" aria-label="Режим решения">
+          <button class="mode active" data-mode="school" type="button"><span>✎</span><b>В тетрадь</b><small>Краткое школьное оформление</small></button>
+          <button class="mode" data-mode="explain" type="button"><span>☼</span><b>Объяснить</b><small>Подробнее и простыми словами</small></button>
+        </div>
+        <button class="primary-btn" id="solveBtn" type="button"><span>Разобрать задание</span><b>✦</b></button>
+        <div id="solution" class="solution hidden" aria-live="polite"></div>
+        <p class="fine-print">Ответ создаётся ИИ и может содержать ошибки. Используй объяснение, чтобы проверить и понять решение.</p>
+      </div>
+    </section>
+    <section class="catalog-section" id="catalog">
+      <div class="section-heading"><div><div class="eyebrow">ВСЁ ДЛЯ УЧЁБЫ</div><h2>Каталог учебных материалов</h2></div><p>Ищем по классу, предмету и названию учебника.</p></div>
+      <div class="catalog-tools"><select id="catalogGrade"><option value="">Все классы</option><option value="5">5 класс</option><option value="6">6 класс</option><option value="7">7 класс</option><option value="8">8 класс</option><option value="9">9 класс</option><option value="10">10 класс</option><option value="11">11 класс</option></select><select id="catalogSubject"><option value="">Все предметы</option><option>Математика</option><option>Алгебра</option><option>Геометрия</option><option>Русский язык</option><option>Физика</option><option>Биология</option></select><input id="catalogSearch" type="search" placeholder="Название учебника или автор"></div>
+      <div id="catalogResults" class="catalog-results"><div class="empty-state"><span>⌕</span><b>Каталог готов к наполнению</b><p>Проверенные учебники появятся здесь после добавления их библиографических данных. Мы не выдаём вымышленные учебники за настоящие.</p></div></div>
+    </section>
+    <section class="how-section" id="how"><div class="eyebrow">ПРОСТО И ПОНЯТНО</div><h2>Три шага к пониманию</h2><div class="how-grid"><article><span>01</span><h3>Выбери предмет</h3><p>Укажи класс и школьную дисциплину.</p></article><article><span>02</span><h3>Добавь задание</h3><p>Напиши условие или прикрепи фото страницы.</p></article><article><span>03</span><h3>Изучи решение</h3><p>Разбери шаги и проверь, как получился ответ.</p></article></div></section>
   </main>
-
-  <footer>
-    🎓 Решайка · Учись. Решай. Побеждай!
-  </footer>
-
-  <script src="/app.js"></script>
+  <footer><a class="brand" href="/"><span class="brand-mark">р</span><span>решайка<span class="brand-dot">.</span></span></a><span>Учись понимать, а не просто списывать.</span><span>© <span id="year"></span> Решайка</span></footer>
+  <script src="/app.js" defer></script>
 </body>
 </html>
