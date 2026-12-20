@@ -51,35 +51,60 @@ function shell(dim,x,y,z,w,d,h,wall,floor,roof) {
 }
 function interior(dim,x,y,z,kind) {
   const p=(dx,dy,dz,t)=>put(dim,x+dx,y+dy,z+dz,t);
+  const row=(dx1,dx2,dz,dy,t)=>{ for(let dx=dx1;dx<=dx2;dx++) p(dx,dy,dz,t); };
+  // Основная мебель и функциональные зоны каждого типа здания.
   if(kind==="apartment") {
     p(2,1,2,"minecraft:bed"); p(4,1,2,"minecraft:chest");
     p(2,1,4,"minecraft:furnace"); p(4,1,4,"minecraft:bookshelf");
     p(1,1,5,"minecraft:flower_pot");
+    p(5,1,2,"minecraft:barrel"); p(5,1,4,"minecraft:lantern");
+    row(1,5,3,1,"minecraft:spruce_fence");
   } else if(kind==="hospital") {
     p(2,1,2,"minecraft:white_bed"); p(4,1,2,"minecraft:white_bed");
     p(2,1,4,"minecraft:brewing_stand"); p(4,1,4,"minecraft:cauldron");
-    p(3,1,5,"minecraft:lectern");
+    p(3,1,5,"minecraft:lectern"); p(5,1,5,"minecraft:chest");
+    row(1,5,3,1,"minecraft:iron_bars");
+    p(1,1,5,"minecraft:lantern");
   } else if(kind==="shop") {
     p(2,1,2,"minecraft:barrel"); p(4,1,2,"minecraft:barrel");
     p(2,1,4,"minecraft:bookshelf"); p(4,1,4,"minecraft:chest");
-    p(3,1,5,"minecraft:smoker");
+    p(3,1,5,"minecraft:smoker"); p(5,1,5,"minecraft:composter");
+    row(1,5,3,1,"minecraft:oak_planks");
   } else if(kind==="school") {
     p(2,1,2,"minecraft:lectern"); p(4,1,2,"minecraft:bookshelf");
     p(2,1,4,"minecraft:oak_stairs"); p(4,1,4,"minecraft:oak_stairs");
     p(3,1,5,"minecraft:chalkboard");
+    p(1,1,2,"minecraft:barrel"); p(5,1,2,"minecraft:chest");
+    row(1,5,3,1,"minecraft:oak_fence");
   } else if(kind==="station") {
     p(2,1,2,"minecraft:blast_furnace"); p(4,1,2,"minecraft:barrel");
     p(2,1,4,"minecraft:anvil"); p(4,1,4,"minecraft:crafting_table");
+    p(5,1,5,"minecraft:grindstone"); p(1,1,5,"minecraft:lantern");
+    row(1,5,3,1,"minecraft:iron_bars");
   } else if(kind==="office") {
     p(2,1,2,"minecraft:bookshelf"); p(4,1,2,"minecraft:lectern");
     p(2,1,4,"minecraft:chest"); p(4,1,4,"minecraft:cartography_table");
+    p(1,1,5,"minecraft:barrel"); p(5,1,5,"minecraft:lantern");
+    row(1,5,3,1,"minecraft:oak_planks");
   } else if(kind==="garage") {
     p(2,1,2,"minecraft:cauldron"); p(4,1,2,"minecraft:barrel");
-    p(3,1,4,"minecraft:anvil");
+    p(3,1,4,"minecraft:anvil"); p(5,1,5,"minecraft:crafting_table");
+    p(1,1,5,"minecraft:lantern");
+    row(1,5,3,1,"minecraft:iron_bars");
   } else {
     p(2,1,2,"minecraft:barrel"); p(4,1,2,"minecraft:chest");
-    p(3,1,4,"minecraft:lantern");
+    p(3,1,4,"minecraft:lantern"); p(5,1,5,"minecraft:bookshelf");
+    row(1,5,3,1,"minecraft:oak_fence");
   }
+  // Обжитые мелочи и свет делают комнаты менее пустыми.
+  p(1,1,1,"minecraft:lantern");
+  p(5,1,1,"minecraft:flower_pot");
+  p(1,1,6,"minecraft:barrel");
+  p(5,1,6,"minecraft:bookshelf");
+  // У каждого здания есть отдельный уголок отдыха/ожидания.
+  if(kind==="hospital"||kind==="apartment") p(3,1,6,"minecraft:bed");
+  else if(kind==="school"||kind==="office") p(3,1,6,"minecraft:lectern");
+  else p(3,1,6,"minecraft:composter");
 }
 function upperFloor(dim,x,y,z,kind,w,d) {
   // Tall buildings receive a second accessible storey with a distinct room layout.
@@ -239,7 +264,7 @@ const LOOT_TABLES = [
   [["minecraft:paper",2,6],["minecraft:book",1,2],["minecraft:glass_bottle",1,3]],
   [["minecraft:cooked_beef",1,3],["minecraft:carrot",2,5],["minecraft:water_bucket",1,1]],
   [["minecraft:leather",1,4],["minecraft:string",2,5],["minecraft:coal",2,6]],
-  [["minecraft:arrow",2,8],["minecraft:shield",1,1],["minecraft:iron_nugget",2,6]]
+  [["minecraft:torch",3,7],["minecraft:bread",1,2],["minecraft:iron_nugget",2,6]]
 ];
 
 function fillCityCaches(dim, origin) {
