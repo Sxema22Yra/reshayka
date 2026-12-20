@@ -362,9 +362,26 @@ const SETTLERS = [
   { tag: "apoc_mechanic", name: "§bМеханик", dx: -3, dz: -3 }
 ];
 
+function settlementAnchor(player) {
+  const fallback = {
+    x: Math.floor(player.location.x),
+    y: Math.floor(player.location.y),
+    z: Math.floor(player.location.z)
+  };
+  try {
+    const x = world.getDynamicProperty("apoc_city_origin_x");
+    const y = world.getDynamicProperty("apoc_city_origin_y");
+    const z = world.getDynamicProperty("apoc_city_origin_z");
+    if (typeof x === "number" && typeof y === "number" && typeof z === "number") {
+      return { x, y, z };
+    }
+  } catch {}
+  return fallback;
+}
 function ensureSettlers(player) {
   const dimension = player.dimension;
-  const origin = { x: player.location.x + 150, y: player.location.y, z: player.location.z + 12 };
+  const anchor = settlementAnchor(player);
+  const origin = { x: anchor.x + 150, y: anchor.y, z: anchor.z + 12 };
   for (const settler of SETTLERS) {
     let exists = false;
     try {
@@ -531,7 +548,9 @@ function buildStarterSettlement(player) {
   if (BUILT.has(key)) return;
   try { if (player.getDynamicProperty("apoc_base_built") === true) { BUILT.add(key); return; } } catch {}
   BUILT.add(key);
-  const dim = player.dimension, x = Math.floor(player.location.x)+150, y = Math.floor(player.location.y), z = Math.floor(player.location.z)+12;
+  const dim = player.dimension;
+  const anchor = settlementAnchor(player);
+  const x = anchor.x + 150, y = anchor.y, z = anchor.z + 12;
   // Медпункт, мастерская, склад и жилой дом — с простыми внутренними предметами.
   buildBox(dim,x,y,z,7,4,7,"minecraft:stone_bricks","minecraft:oak_planks");
   buildBox(dim,x+10,y,z,7,4,7,"minecraft:deepslate_bricks","minecraft:stone");
