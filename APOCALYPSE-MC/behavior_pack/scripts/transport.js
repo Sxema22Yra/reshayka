@@ -16,6 +16,7 @@ function takeItem(player, typeId, amount=1) {
   }
   return false;
 }
+const fallDamageCooldown = new Map();
 function fuel(vehicle) {
   try { return Math.max(0,Number(vehicle.getDynamicProperty(FUEL_KEY))||0); }
   catch { return 0; }
@@ -31,18 +32,25 @@ world.afterEvents.playerInteractWithEntity.subscribe(({player,target})=>{
         const s=inv.getItem(i);
         if(s?.typeId==="minecraft:coal") coal+=s.amount;
       }
-      if(coal>0 && takeItem(player,"minecraft:coal")) {
-        target.setDynamicProperty(FUEL_KEY,Math.min(24000,f+6000));
-        try { target.triggerEvent("apoc:engine_refueled"); } catch {}
-        player.sendMessage("§a[АВТОМОБИЛЬ] §fУголь загружен. Запас топлива: "+Math.ceil(Math.min(24000,f+6000)/1200)+" мин.");
-        return;
-      }
       const health=target.getComponent("minecraft:health");
-      if(health && health.currentValue<health.effectiveMax && takeItem(player,"minecraft:iron_ingot",2)) {
+      const repair=()=> {
+        if(!health || health.currentValue>=health.effectiveMax || !takeItem(player,"minecraft:iron_ingot",2)) return false;
         health.setCurrentValue(Math.min(health.effectiveMax,health.currentValue+20));
+        if(health.currentValue>10 && fuel(target)>0) {
+          try { target.triggerEvent("apoc:engine_refueled"); } catch {}
+        }
         player.sendMessage("§a[АВТОМОБИЛЬ] §fПроведён ремонт: +20 прочности.");
+        return true;
+      };
+      if(player.isSneaking && repair()) return;
+      if(coal>0 && takeItem(player,"minecraft:coal")) {
+        const next=Math.min(24000,f+6000);
+        target.setDynamicProperty(FUEL_KEY,next);
+        try { if(health && health.currentValue>10) target.triggerEvent("apoc:engine_refueled"); } catch {}
+        player.sendMessage("§a[АВТОМОБИЛЬ] §fУголь загружен. Запас топлива: "+Math.ceil(next/1200)+" мин.");
         return;
       }
+      if(repair()) return;
     }
     player.sendMessage("§6[АВТОМОБИЛЬ] §fТопливо: "+Math.ceil(f/1200)+" мин. Для заправки используй уголь, для ремонта — 2 железных слитка.");
   } catch {}
@@ -61,6 +69,18 @@ system.runInterval(()=>{
         const riders=v.getComponent("minecraft:rideable")?.getRiders?.()||[];
         if(!riders.length) continue;
         const velocity=v.getVelocity();
+        const health=v.getComponent("minecraft:health");
+        const lastFall=fallDamageCooldown.get(v.id)||0;
+        if(health && velocity.y < -0.7 && tick-lastFall>=40) {
+          health.setCurrentValue(Math.max(5,health.currentValue-4));
+          fallDamageCooldown.set(v.id,tick);
+          if(health.currentValue<=10) {
+            try { v.triggerEvent("apoc:engine_empty"); } catch {}
+            for(const rider of riders) rider.sendMessage("§c[АВТОМОБИЛЬ] §fСильное повреждение. Остановись и отремонтируй машину железными слитками.");
+          } else {
+            for(const rider of riders) rider.sendMessage("§e[АВТОМОБИЛЬ] §fПодвеска получила повреждение при жёстком приземлении.");
+          }
+        }
         if(Math.hypot(velocity.x,velocity.z)<0.015) continue;
         const left=Math.max(0,fuel(v)-1);
         v.setDynamicProperty(FUEL_KEY,left);
