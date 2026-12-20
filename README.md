@@ -46,6 +46,7 @@ npm start
 - `GET /api/books/:id/tasks` — задания выбранного учебника.
 - `POST /api/admin/books` — добавление учебника (только с `Authorization: Bearer ADMIN_TOKEN`).
 - `POST /api/admin/books/:id/tasks` — добавление задания (только с токеном администратора).
+- `POST /api/admin/tasks/:id/review` — публикация школьного решения после проверки (только с токеном администратора).
 - `POST /api/solve` — ИИ-решение. JSON: `{ "task": "...", "grade": 7, "subject": "Алгебра", "mode": "school", "images": [] }`.
 
 
