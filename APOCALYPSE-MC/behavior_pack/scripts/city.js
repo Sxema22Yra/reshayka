@@ -293,7 +293,7 @@ function makeCity(dim,origin) {
     world.setDynamicProperty("apoc_city_origin_z",Math.floor(origin.z));
   } catch {}
   for(const p of world.getAllPlayers()) {
-    try { p.sendMessage("§2[APOCALYPSE] §fГород сгенерирован: 25 зданий, 5 районов, улицы и убежище."); } catch {}
+    try { p.sendMessage("§2[APOCALYPSE] §fГород сгенерирован: 34 здания, дополнительные кварталы, улицы и убежище."); } catch {}
   }
 }
 
