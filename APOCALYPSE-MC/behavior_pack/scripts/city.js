@@ -1,4 +1,4 @@
-import { world, system } from "@minecraft/server";
+import { world, system, ItemStack } from "@minecraft/server";
 
 // APOCALYPSE CITY SIMULATION
 // A modular ruined city with districts, interiors, infected and survivor routines.
@@ -221,9 +221,56 @@ const ROLE_LINES = {
 
 function roleFor(npc) {
   for (const tag of Object.keys(ROLE_LINES)) {
-    try { if (npc.hasTag(tag)) return tag; } catch {}
+    try {
+      // NPC spawn tags include the survivor namespace prefix.
+      if (npc.hasTag(SURVIVOR_MARK + "_" + tag) || npc.hasTag(tag)) return tag;
+    } catch {}
   }
   return null;
+}
+
+const QUEST_REQUIREMENTS = {
+  apoc_med: { item: "minecraft:paper", amount: 3, label: "бумага для медицинских записей", reward: "minecraft:emerald", rewardAmount: 2 },
+  apoc_supply: { item: "minecraft:bread", amount: 4, label: "хлеб для запасов убежища", reward: "minecraft:cooked_beef", rewardAmount: 4 },
+  apoc_mech: { item: "minecraft:iron_ingot", amount: 3, label: "железные слитки для ремонта", reward: "minecraft:emerald", rewardAmount: 3 },
+  apoc_watch: { item: "minecraft:rotten_flesh", amount: 2, label: "образцы заражённых", reward: "minecraft:bread", rewardAmount: 3 },
+  apoc_scientist: { item: "minecraft:book", amount: 1, label: "книга для лабораторного архива", reward: "minecraft:emerald", rewardAmount: 4 }
+};
+
+function countItem(container, typeId) {
+  let total = 0;
+  for (let i = 0; i < container.size; i++) {
+    const stack = container.getItem(i);
+    if (stack && stack.typeId === typeId) total += stack.amount;
+  }
+  return total;
+}
+
+function removeItems(container, typeId, amount) {
+  let remaining = amount;
+  for (let i = 0; i < container.size && remaining > 0; i++) {
+    const stack = container.getItem(i);
+    if (!stack || stack.typeId !== typeId) continue;
+    const take = Math.min(stack.amount, remaining);
+    if (stack.amount === take) container.setItem(i, undefined);
+    else {
+      stack.amount -= take;
+      container.setItem(i, stack);
+    }
+    remaining -= take;
+  }
+  return remaining === 0;
+}
+
+function giveReward(player, requirement) {
+  const inventory = player.getComponent("minecraft:inventory")?.container;
+  if (!inventory) return false;
+  const reward = new ItemStack(requirement.reward, requirement.rewardAmount);
+  const leftover = inventory.addItem(reward);
+  if (leftover) {
+    try { player.dimension.spawnItem(leftover, player.location); } catch {}
+  }
+  return true;
 }
 world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
   try {
@@ -237,13 +284,39 @@ world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
     dialogueCooldown.set(key,now);
     const state = questState.get(key) || 0;
     const lines = ROLE_LINES[role];
-    if (state===0) {
+    const requirement = QUEST_REQUIREMENTS[role];
+    if (state === 0) {
       player.sendMessage(lines.hello);
       player.sendMessage(lines.task);
-      questState.set(key,1);
-    } else if (state===1) {
-      player.sendMessage("§fСначала выполни просьбу. Когда закончишь, вернись ко мне.");
+      player.sendMessage("§7Нужно принести: §f" + requirement.amount + " × " + requirement.label + "§7.");
+      questState.set(key, 1);
+      return;
     }
+    if (state === 1) {
+      const inventory = player.getComponent("minecraft:inventory")?.container;
+      if (!inventory) {
+        player.sendMessage("§cНе удалось проверить инвентарь. Попробуй ещё раз.");
+        return;
+      }
+      const found = countItem(inventory, requirement.item);
+      if (found < requirement.amount) {
+        player.sendMessage("§eПока недостаточно: §f" + found + "/" + requirement.amount + "§e. Нужно принести " + requirement.label + ".");
+        return;
+      }
+      if (!removeItems(inventory, requirement.item, requirement.amount)) {
+        player.sendMessage("§cНе удалось забрать предметы. Попробуй ещё раз.");
+        return;
+      }
+      if (!giveReward(player, requirement)) {
+        player.sendMessage("§cЗадание выполнено, но награду выдать не удалось.");
+        return;
+      }
+      questState.set(key, 2);
+      player.sendMessage(lines.done);
+      player.sendMessage("§aЗадание выполнено! §fНаграда получена.");
+      return;
+    }
+    player.sendMessage("§aТы уже помог этому выжившему. §fСпасибо за помощь!");
   } catch {}
 });
 
