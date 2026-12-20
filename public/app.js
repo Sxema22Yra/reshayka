@@ -63,31 +63,30 @@ async function addPhotos(files) {
 function openPhotoViewer(src, index) {
   let viewer = $("photoViewer");
   if (!viewer) {
-    viewer = document.createElement("div");
+    viewer = document.createElement("dialog");
     viewer.id = "photoViewer";
     viewer.className = "photo-viewer";
-    viewer.setAttribute("role", "dialog");
-    viewer.setAttribute("aria-modal", "true");
     viewer.setAttribute("aria-label", "Просмотр фотографии задания");
     viewer.innerHTML = '<button class="photo-viewer-close" type="button" aria-label="Закрыть просмотр">×</button><img class="photo-viewer-image" alt=""><div class="photo-viewer-caption"></div>';
     document.body.appendChild(viewer);
     viewer.addEventListener("click", event => {
       if (event.target === viewer || event.target.closest(".photo-viewer-close")) closePhotoViewer();
     });
+    viewer.addEventListener("cancel", event => {
+      event.preventDefault();
+      closePhotoViewer();
+    });
   }
   const image = viewer.querySelector(".photo-viewer-image");
   image.src = src;
   image.alt = "Фотография задания " + (index + 1);
-  viewer.querySelector(".photo-viewer-caption").textContent = "Фото " + (index + 1) + " · нажми вне фотографии, чтобы закрыть";
-  viewer.classList.add("open");
-  document.body.classList.add("photo-viewer-open");
+  viewer.querySelector(".photo-viewer-caption").textContent = "Фото " + (index + 1);
+  if (!viewer.open) viewer.showModal();
   viewer.querySelector(".photo-viewer-close").focus();
 }
 function closePhotoViewer() {
   const viewer = $("photoViewer");
-  if (!viewer) return;
-  viewer.classList.remove("open");
-  document.body.classList.remove("photo-viewer-open");
+  if (viewer && viewer.open) viewer.close();
 }
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") closePhotoViewer();
