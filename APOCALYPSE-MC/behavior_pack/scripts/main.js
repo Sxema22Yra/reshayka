@@ -116,12 +116,27 @@ try {
     if(itemStack.typeId==="minecraft:compass" && block.typeId==="minecraft:jukebox") {
       try {
         if(source.getDynamicProperty("apoc_radio_signal")===true) {
-          source.sendMessage("§e[РАДИО] §fСигнал уже настроен. Попробуй исследовать город и найти лабораторные записи.");
+          source.sendMessage("§e[РАДИО] §fСигнал уже настроен. Исследуй город и найди лабораторные записи.");
         } else {
           source.setDynamicProperty("apoc_radio_signal",true);
           source.sendMessage("§6[СЮЖЕТ] §fРадио поймало слабый сигнал выживших. В городе есть кто-то ещё.");
           source.sendMessage("§eНовая цель: §fИсследуй больницу и лабораторию, ищи записи о происхождении заражения.");
           try { source.onScreenDisplay.setTitle("§6СИГНАЛ ПОЙМАН", {subtitle:"§fРадио убежища снова работает"}); } catch {}
+        }
+      } catch {}
+    }
+    // A book placed against a lectern after tuning the radio recovers the research archive.
+    if(itemStack.typeId==="minecraft:book" && block.typeId==="minecraft:lectern") {
+      try {
+        if(source.getDynamicProperty("apoc_radio_signal")!==true) {
+          source.sendMessage("§7[АРХИВ] §fСначала настрой радио в убежище компасом.");
+        } else if(source.getDynamicProperty("apoc_lab_archive")===true) {
+          source.sendMessage("§d[АРХИВ] §fЗаписи уже изучены. Передай сведения учёному в убежище.");
+        } else {
+          source.setDynamicProperty("apoc_lab_archive",true);
+          source.sendMessage("§d[СЮЖЕТ] §fТы восстановил часть лабораторного архива. В записях упоминается источник заражения.");
+          source.sendMessage("§eНовая цель: §fВернись к учёному и передай ему найденную информацию.");
+          try { source.onScreenDisplay.setTitle("§dАРХИВ НАЙДЕН", {subtitle:"§fДанные о начале вспышки восстановлены"}); } catch {}
         }
       } catch {}
     }
