@@ -101,6 +101,8 @@ jobs:
           assert "apocalypse_settler" in main_js and "settlerTradeCooldown" in main_js
           assert 'BlockPermutation, ItemStack } from "@minecraft/server"' in main_js
           assert "settlerTradeCooldown.delete(playerId)" in main_js
+          assert "function settlementAnchor(player)" in main_js
+          assert 'world.getDynamicProperty("apoc_city_origin_x")' in main_js
           assert all(tag in main_js for tag in ("apoc_guard", "apoc_trader", "apoc_medic", "apoc_mechanic"))
           assert "Persist completion only after all starter structures" in main_js
           assert 'BlockPermutation.resolve("minecraft:bed"' in main_js
@@ -114,7 +116,7 @@ jobs:
           crawler_client = json.loads((packs[1] / "entity/apoc_crawler.entity.json").read_text(encoding="utf-8"))["minecraft:client_entity"]["description"]["animations"]
           assert brute_client["walk"] == "animation.apoc_brute.walk"
           assert crawler_client["walk"] == "animation.apoc_crawler.walk"
-          assert bp["header"]["version"] == rp["header"]["version"] == [0, 9, 7]
+          assert bp["header"]["version"] == rp["header"]["version"] == [0, 9, 8]
           print(f"JSON files: {len(json_files)} valid; packs, unique infected walk animations, truck, rollback-safe construction, starter settler services, survivor routines, campaign and persistence checks: OK")
           PY
 
