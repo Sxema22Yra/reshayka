@@ -1,4 +1,4 @@
-import { world, ItemStack } from "@minecraft/server";
+import { world, BlockPermutation } from "@minecraft/server";
 
 const MARKER_TAG = "apoc_shelter_module";
 const MODULES = {
@@ -95,11 +95,22 @@ function buildShell(dim, base, wall = "minecraft:spruce_planks") {
   put(3, 3, 0, "minecraft:air");
   return put;
 }
+function placeBed(dim, x, y, z) {
+  const foot=dim.getBlock({x,y,z});
+  const head=dim.getBlock({x,y,z:z+1});
+  if(!foot||!head) throw new Error("Bed location is unavailable");
+  foot.setPermutation(BlockPermutation.resolve("minecraft:bed",{
+    direction:0,head_piece_bit:false,occupied_bit:false
+  }));
+  head.setPermutation(BlockPermutation.resolve("minecraft:bed",{
+    direction:0,head_piece_bit:true,occupied_bit:false
+  }));
+}
 function buildModule(player, base, type) {
   const dim = player.dimension;
   const put = buildShell(dim, base);
   if (type === "shelter") {
-    put(1, 2, 1, "minecraft:red_bed");
+    placeBed(dim, base.x + 1, base.y + 2, base.z + 1);
     put(5, 2, 1, "minecraft:chest");
     put(1, 2, 5, "minecraft:crafting_table");
     put(5, 2, 5, "minecraft:lantern");
