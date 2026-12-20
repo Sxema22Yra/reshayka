@@ -1,5 +1,5 @@
 import "./city.js";
-import { world, system } from "@minecraft/server";
+import { world, system, EquipmentSlot } from "@minecraft/server";
 
 const NEEDS = new Map();
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -149,6 +149,21 @@ try {
   });
 } catch {}
 
+function clothingInsulation(player) {
+  // Vanilla leather armor acts as practical cold-weather clothing.
+  let insulation=0;
+  try {
+    const gear=player.getComponent("minecraft:equippable");
+    if(!gear) return 0;
+    const slots=[EquipmentSlot.Head,EquipmentSlot.Chest,EquipmentSlot.Legs,EquipmentSlot.Feet];
+    for(const slot of slots) {
+      const item=gear.getEquipment(slot);
+      if(item && item.typeId.startsWith("minecraft:leather_")) insulation+=2;
+    }
+  } catch {}
+  return insulation;
+}
+
 function ambientTemperature(player) {
   // Approximate ambient temperature from nearby terrain and time of day.
   // This deliberately uses ordinary block IDs for broad Bedrock compatibility.
@@ -263,7 +278,8 @@ system.runInterval(() => {
     if (n.ticks % 100 === 0) {
       n.energy = clamp(n.energy + (player.isSprinting ? -2 : 1), 0, 100);
       const ambient = ambientTemperature(player);
-      const target = nearCampfire(player) ? 36 : ambient;
+      const insulated = ambient + clothingInsulation(player);
+      const target = nearCampfire(player) ? 36 : insulated;
       n.temperature = clamp(n.temperature + (target - n.temperature) * 0.08, -20, 50);
       // Close contact with infected raises the contamination meter; it slowly eases when safe.
       if (n.ticks % 200 === 0) {
