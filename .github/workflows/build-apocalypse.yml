@@ -32,6 +32,11 @@ jobs:
           print("Pack manifests: OK")
           PY
 
+      - name: Validate JavaScript syntax
+        run: |
+          node --check APOCALYPSE-MC/behavior_pack/scripts/main.js
+          node --check APOCALYPSE-MC/behavior_pack/scripts/city.js
+
       - name: Package mcaddon
         run: |
           python - <<'PY'
