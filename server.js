@@ -43,6 +43,7 @@ CREATE INDEX IF NOT EXISTS idx_tasks_book_number ON tasks(book_id, task_number);
 `);
 
 app.disable("x-powered-by");
+app.set("trust proxy", Number(process.env.TRUST_PROXY || 0));
 app.use(express.json({ limit: "42mb" }));
 app.use(express.static(path.join(__dirname, "public"), { etag: true, maxAge: "1h" }));
 
