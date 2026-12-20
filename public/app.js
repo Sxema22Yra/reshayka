@@ -83,12 +83,6 @@ function renderPhotos() {
     photoPreview.appendChild(card);
   });
 }
-document.querySelectorAll(".mode").forEach(button => {
-  button.addEventListener("click", () => {
-    selectedMode = button.dataset.mode;
-    document.querySelectorAll(".mode").forEach(item => item.classList.toggle("active", item === button));
-  });
-});
 function showSolution(message, isError = false) {
   solution.classList.remove("hidden");
   solution.textContent = message;
@@ -102,13 +96,13 @@ solveButton.addEventListener("click", async () => {
   if (!grade) return alert("Сначала выбери класс.");
   if (!task && selectedPhotos.length === 0) return alert("Напиши задание или прикрепи фото.");
   solveButton.disabled = true;
-  solveButton.querySelector("span").textContent = "Готовим решение…";
-  showSolution("Проверяем запрос и отправляем задание ИИ. Это может занять несколько секунд.");
+  solveButton.querySelector("span").textContent = "Решайка решает…";
+  showSolution("Решайка решает задание…");
   try {
     const response = await fetch("/api/solve", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ task, grade: Number(grade), subject, mode: selectedMode, images: selectedPhotos.map(p => p.dataUrl) })
+      body: JSON.stringify({ task, grade: Number(grade), subject, images: selectedPhotos.map(p => p.dataUrl) })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Не удалось решить задание.");
@@ -117,7 +111,7 @@ solveButton.addEventListener("click", async () => {
     showSolution(error.message || "Ошибка соединения. Попробуй ещё раз.", true);
   } finally {
     solveButton.disabled = false;
-    solveButton.querySelector("span").textContent = "Разобрать задание";
+    solveButton.querySelector("span").textContent = "Решить задание";
   }
 });
 
