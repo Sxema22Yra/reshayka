@@ -11,3 +11,9 @@
 .task-entry small{font-size:9px;color:var(--muted)}
 .catalog-subheading{font-size:14px;margin:25px 0 10px}
 .upload-area.dragging{border-color:var(--mint);background:#86f0c112}
+
+
+.verified-answer{margin-top:12px;padding:13px;border:1px solid #86f0c144;border-radius:11px;background:#86f0c10b}
+.verified-answer>b{font-size:10px;color:var(--mint)}
+.verified-answer>p,.verified-answer details p{font-size:11px;color:#dce8f6;white-space:pre-wrap}
+.verified-answer summary{font-size:10px;color:var(--blue);cursor:pointer;font-weight:800}
