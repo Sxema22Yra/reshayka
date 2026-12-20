@@ -24,7 +24,23 @@ function statusText(n) {
   return `§6APOCALYPSE §8| ${thirst}: §f${Math.round(n.thirst)}% §8| ${energy}: §f${Math.round(n.energy)}% §8| ${temp}: §f${Math.round(n.temperature)}°`;
 }
 
-// Бутылочка с зельем восстанавливает жажду; приготовленная еда — силы.
+function nearCampfire(player) {
+  const p = player.location;
+  const x = Math.floor(p.x), y = Math.floor(p.y), z = Math.floor(p.z);
+  try {
+    for (let dx = -3; dx <= 3; dx++) {
+      for (let dz = -3; dz <= 3; dz++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          const b = player.dimension.getBlock({ x: x + dx, y: y + dy, z: z + dz });
+          if (b && (b.typeId === "minecraft:campfire" || b.typeId === "minecraft:soul_campfire")) return true;
+        }
+      }
+    }
+  } catch {}
+  return false;
+}
+
+// Зелье утоляет жажду, приготовленная еда восстанавливает силы.
 world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
   if (!source || source.typeId !== "minecraft:player" || !itemStack) return;
   const n = getNeeds(source);
@@ -44,12 +60,17 @@ system.runInterval(() => {
     const n = getNeeds(player);
     n.ticks++;
     if (n.ticks % 2400 === 0) n.thirst = clamp(n.thirst - 1, 0, 100);
-    if (n.ticks % 100 === 0) n.energy = clamp(n.energy + (player.isSprinting ? -2 : 1), 0, 100);
-    if (n.ticks % 100 === 0) {\n      const target = nearCampfire(player) ? 36 : 20;\n      n.temperature = clamp(n.temperature + (target - n.temperature) * 0.08, -20, 50);\n    }
+    if (n.ticks % 100 === 0) {
+      n.energy = clamp(n.energy + (player.isSprinting ? -2 : 1), 0, 100);
+      const target = nearCampfire(player) ? 36 : 20;
+      n.temperature = clamp(n.temperature + (target - n.temperature) * 0.08, -20, 50);
+    }
     try { player.onScreenDisplay.setActionBar(statusText(n)); } catch {}
   }
 }, 1);
 
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
-  if (initialSpawn || !NEEDS.has(player.id)) NEEDS.set(player.id, { thirst: 100, energy: 100, temperature: 20, ticks: 0 });
+  if (initialSpawn || !NEEDS.has(player.id)) {
+    NEEDS.set(player.id, { thirst: 100, energy: 100, temperature: 20, ticks: 0 });
+  }
 });
