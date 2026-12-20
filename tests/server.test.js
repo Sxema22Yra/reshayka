@@ -20,7 +20,7 @@ test("HTTP smoke tests for health, catalog and solver validation", async t => {
   const port = await freePort();
   const child = spawn(process.execPath, [path.join(__dirname, "..", "server.js")], {
     cwd: path.join(__dirname, ".."),
-    env: { ...process.env, PORT: String(port), OPENAI_API_KEY: "" },
+    env: { ...process.env, PORT: String(port), OPENAI_API_KEY: "", ADMIN_TOKEN: "ci-test-token" },
     stdio: ["ignore", "pipe", "pipe"]
   });
   let logs = "";
@@ -60,6 +60,35 @@ test("HTTP smoke tests for health, catalog and solver validation", async t => {
   assert.equal(invalidSolve.status, 400);
   const invalidBody = await invalidSolve.json();
   assert.match(invalidBody.error, /класс/i);
+
+  const denied = await fetch("http://127.0.0.1:" + port + "/api/admin/books", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ grade: 7, subject: "Алгебра", title: "Тестовый учебник" })
+  });
+  assert.equal(denied.status, 401);
+
+  const addedBookResponse = await fetch("http://127.0.0.1:" + port + "/api/admin/books", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer ci-test-token" },
+    body: JSON.stringify({ grade: 7, subject: "Алгебра", title: "Тестовый учебник", authors: "Автор теста", publisher: "Издательство теста", year: 2025 })
+  });
+  assert.equal(addedBookResponse.status, 201);
+  const addedBook = await addedBookResponse.json();
+  assert.ok(addedBook.id > 0);
+
+  const addedTaskResponse = await fetch("http://127.0.0.1:" + port + "/api/admin/books/" + addedBook.id + "/tasks", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer ci-test-token" },
+    body: JSON.stringify({ task_number: "12", task_text: "Решите уравнение x + 4 = 9", page: 14 })
+  });
+  assert.equal(addedTaskResponse.status, 201);
+
+  const tasksResponse = await fetch("http://127.0.0.1:" + port + "/api/books/" + addedBook.id + "/tasks");
+  assert.equal(tasksResponse.status, 200);
+  const tasksData = await tasksResponse.json();
+  assert.equal(tasksData.tasks.length, 1);
+  assert.equal(tasksData.tasks[0].task_number, "12");
 
   const missingKey = await fetch("http://127.0.0.1:" + port + "/api/solve", {
     method: "POST",
