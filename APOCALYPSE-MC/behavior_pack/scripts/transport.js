@@ -51,10 +51,13 @@ let tick=0;
 system.runInterval(()=>{
   tick++;
   if(tick%20!==0) return;
+  const processed=new Set();
   for(const player of world.getAllPlayers()) {
     try {
       const vehicles=player.dimension.getEntities({type:VEHICLE,location:player.location,maxDistance:64});
       for(const v of vehicles) {
+        if(processed.has(v.id)) continue;
+        processed.add(v.id);
         const riders=v.getComponent("minecraft:rideable")?.getRiders?.()||[];
         if(!riders.length) continue;
         const velocity=v.getVelocity();
