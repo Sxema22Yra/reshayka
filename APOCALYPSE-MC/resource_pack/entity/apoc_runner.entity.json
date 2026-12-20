@@ -1,0 +1,24 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "apoc:runner",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/apoc_runner"
+      },
+      "geometry": {
+        "default": "geometry.apoc_runner"
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ],
+      "spawn_egg": {
+        "base_color": "#59664b",
+        "overlay_color": "#342d2a"
+      }
+    }
+  }
+}

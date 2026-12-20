@@ -294,8 +294,8 @@ function populateCity(dim,origin) {
     [44,0,82],[75,0,75],[98,0,94],[54,0,52],[30,0,98],[86,0,48]
   ];
   const infectedTypes=[
-    "minecraft:husk","minecraft:zombie","minecraft:spider","minecraft:ravager",
-    "minecraft:cave_spider","minecraft:zombie","minecraft:witch","minecraft:husk",
+    "apoc:runner","minecraft:zombie","minecraft:spider","minecraft:ravager",
+    "minecraft:cave_spider","minecraft:zombie","minecraft:witch","apoc:runner",
     "minecraft:spider","minecraft:ravager","minecraft:cave_spider","minecraft:zombie"
   ];
   for(let i=0;i<infectedSpots.length;i++) {
