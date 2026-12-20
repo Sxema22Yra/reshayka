@@ -83,12 +83,22 @@ test("HTTP smoke tests for health, catalog and solver validation", async t => {
     body: JSON.stringify({ task_number: "12", task_text: "Решите уравнение x + 4 = 9", page: 14 })
   });
   assert.equal(addedTaskResponse.status, 201);
+  const addedTask = await addedTaskResponse.json();
+
+  const reviewResponse = await fetch("http://127.0.0.1:" + port + "/api/admin/tasks/" + addedTask.id + "/review", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer ci-test-token" },
+    body: JSON.stringify({ solution_school: "x = 9 - 4 = 5", solution_explained: "Вычитаем 4 из обеих частей.", verification_status: "verified" })
+  });
+  assert.equal(reviewResponse.status, 200);
 
   const tasksResponse = await fetch("http://127.0.0.1:" + port + "/api/books/" + addedBook.id + "/tasks");
   assert.equal(tasksResponse.status, 200);
   const tasksData = await tasksResponse.json();
   assert.equal(tasksData.tasks.length, 1);
   assert.equal(tasksData.tasks[0].task_number, "12");
+  assert.equal(tasksData.tasks[0].verification_status, "verified");
+  assert.equal(tasksData.tasks[0].solution_school, "x = 9 - 4 = 5");
 
   const missingKey = await fetch("http://127.0.0.1:" + port + "/api/solve", {
     method: "POST",
