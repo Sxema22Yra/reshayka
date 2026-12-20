@@ -529,6 +529,25 @@ function nightPressure() {
     } catch {}
   }
 }
+function ensureShelterFacilities(dim,anchor) {
+  const x=Math.floor(anchor.x)+52, y=Math.floor(anchor.y), z=Math.floor(anchor.z)+10;
+  const facilities=[
+    [2,2,3,"minecraft:brewing_stand"],
+    [6,2,2,"minecraft:barrel"],
+    [6,2,5,"minecraft:smithing_table"],
+    [2,2,5,"minecraft:lectern"],
+    [4,2,3,"minecraft:jukebox"],
+    [4,2,4,"minecraft:bell"],
+    [3,2,4,"minecraft:lantern"]
+  ];
+  for(const [dx,dy,dz,type] of facilities) {
+    try {
+      const block=dim.getBlock({x:x+dx,y:y+dy-1,z:z+dz});
+      if(block && (block.isAir||block.typeId===type)) block.setType(type);
+    } catch {}
+  }
+}
+
 function survivorScheduleTarget(role, night, patrolIndex, anchor) {
   // Shelter origin is 52 blocks east and 10 blocks south of the first spawn.
   const x=Math.floor(anchor.x)+52, y=Math.floor(anchor.y), z=Math.floor(anchor.z)+10;
@@ -628,6 +647,8 @@ world.afterEvents.playerSpawn.subscribe(({player,initialSpawn})=>{
     if (world.getDynamicProperty(CITY_MARK) === true) {
       citySaved = true;
       generated = true;
+      // Upgrade old generated shelters without rebuilding the city over player changes.
+      ensureShelterFacilities(cityDimension,spawnAnchor);
       return;
     }
   } catch {}
