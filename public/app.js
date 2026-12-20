@@ -127,24 +127,92 @@ function escapeHtml(value) {
 }
 async function loadCatalog() {
   const params = new URLSearchParams();
-  if ($("catalogGrade").value) params.set("grade", $("catalogGrade").value);
-  if ($("catalogSubject").value) params.set("subject", $("catalogSubject").value);
-  if ($("catalogSearch").value.trim()) params.set("q", $("catalogSearch").value.trim());
+  const grade = $("catalogGrade").value;
+  const subject = $("catalogSubject").value;
+  const query = $("catalogSearch").value.trim();
+  if (grade) params.set("grade", grade);
+  if (subject) params.set("subject", subject);
+  if (query) params.set("q", query);
   const target = $("catalogResults");
   target.innerHTML = '<div class="empty-state"><span>⌕</span><b>Ищем материалы…</b></div>';
   try {
-    const response = await fetch("/api/catalog?" + params.toString());
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Каталог временно недоступен.");
-    if (!data.books || data.books.length === 0) {
-      target.innerHTML = '<div class="empty-state"><span>⌕</span><b>Пока нет проверенных учебников</b><p>Мы не показываем выдуманные записи. Каталог появится здесь по мере добавления проверенных изданий.</p></div>';
+    const requests = [fetch("/api/catalog?" + params.toString())];
+    if (query.length >= 2) {
+      const searchParams = new URLSearchParams({ q: query });
+      if (grade) searchParams.set("grade", grade);
+      requests.push(fetch("/api/search?" + searchParams.toString()));
+    }
+    const responses = await Promise.all(requests);
+    const data = await responses[0].json();
+    if (!responses[0].ok) throw new Error(data.error || "Каталог временно недоступен.");
+    const booksHtml = (data.books || []).map(book =>
+      '<article class="book-item"><b>' + escapeHtml(book.title) + '</b><p>' +
+      escapeHtml(book.grade) + ' класс · ' + escapeHtml(book.subject) +
+      (book.authors ? ' · ' + escapeHtml(book.authors) : '') + '</p><p>' +
+      escapeHtml([book.publisher, book.year, book.edition].filter(Boolean).join(" · ")) +
+      '</p><button class="book-open" type="button" data-book-id="' + Number(book.id) + '">Показать задания →</button></article>'
+    ).join("");
+    let tasksHtml = "";
+    if (responses[1]) {
+      const searchData = await responses[1].json();
+      if (!responses[1].ok) throw new Error(searchData.error || "Ошибка поиска.");
+      const tasks = (searchData.tasks || []).filter(item => !subject || item.subject === subject);
+      if (tasks.length) {
+        tasksHtml = '<h3 class="catalog-subheading">Найденные задания</h3>' + tasks.map(item =>
+          '<article class="book-item"><b>' + escapeHtml(item.book_title) + ' · №' + escapeHtml(item.task_number) +
+          '</b><p>' + escapeHtml(item.grade) + ' класс · ' + escapeHtml(item.subject) +
+          (item.page ? ' · стр. ' + escapeHtml(item.page) : '') + '</p><p>' +
+          escapeHtml(item.task_text) + '</p></article>'
+        ).join("");
+      }
+    }
+    if (!booksHtml && !tasksHtml) {
+      target.innerHTML = '<div class="empty-state"><span>⌕</span><b>Пока ничего не найдено</b><p>Каталог пополняется проверенными изданиями. Попробуй изменить запрос.</p></div>';
       return;
     }
-    target.innerHTML = data.books.map(book => '<article class="book-item"><b>' + escapeHtml(book.title) + '</b><p>' + escapeHtml(book.grade) + ' класс · ' + escapeHtml(book.subject) + (book.authors ? ' · ' + escapeHtml(book.authors) : '') + '</p><p>' + escapeHtml([book.publisher, book.year, book.edition].filter(Boolean).join(" · ")) + '</p></article>').join("");
+    target.innerHTML = booksHtml + tasksHtml;
   } catch (error) {
     target.innerHTML = '<div class="empty-state"><b>Не удалось загрузить каталог</b><p>' + escapeHtml(error.message) + '</p></div>';
   }
 }
+$("catalogResults").addEventListener("click", async event => {
+  const button = event.target.closest("[data-book-id]");
+  if (!button) return;
+  const bookId = Number(button.dataset.bookId);
+  button.disabled = true;
+  button.textContent = "Загружаем…";
+  try {
+    const response = await fetch("/api/books/" + bookId + "/tasks");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Не удалось открыть учебник.");
+    const existing = $("book-tasks-" + bookId);
+    if (existing) {
+      existing.remove();
+      button.textContent = "Показать задания →";
+      return;
+    }
+    const panel = document.createElement("div");
+    panel.id = "book-tasks-" + bookId;
+    panel.className = "book-task-list";
+    if (!data.tasks.length) {
+      panel.textContent = "Для этого учебника пока не добавлены задания.";
+    } else {
+      panel.innerHTML = data.tasks.map(item =>
+        '<div class="task-entry"><b>№' + escapeHtml(item.task_number) +
+        (item.page ? ' · стр. ' + escapeHtml(item.page) : '') + '</b><p>' +
+        escapeHtml(item.task_text) + '</p><small>Решение: ' +
+        (item.verification_status === "verified" ? "проверено" : "требует проверки") +
+        '</small></div>'
+      ).join("");
+    }
+    button.closest(".book-item").appendChild(panel);
+    button.textContent = "Скрыть задания ↑";
+  } catch (error) {
+    button.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
 ["catalogGrade", "catalogSubject"].forEach(id => $(id).addEventListener("change", loadCatalog));
 $("catalogSearch").addEventListener("input", () => {
   clearTimeout(catalogTimer);
