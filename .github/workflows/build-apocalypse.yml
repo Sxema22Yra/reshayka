@@ -1,0 +1,56 @@
+name: Build APOCALYPSE addon
+
+on:
+  push:
+    paths:
+      - "APOCALYPSE-MC/**"
+      - ".github/workflows/build-apocalypse.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate pack manifests
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for p in [
+              Path("APOCALYPSE-MC/behavior_pack/manifest.json"),
+              Path("APOCALYPSE-MC/resource_pack/manifest.json"),
+          ]:
+              data = json.loads(p.read_text(encoding="utf-8"))
+              assert data["format_version"] == 2
+              assert data["header"]["uuid"]
+          print("Pack manifests: OK")
+          PY
+
+      - name: Package mcaddon
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          root = Path("APOCALYPSE-MC")
+          output = Path("APOCALYPSE.mcaddon")
+          with ZipFile(output, "w", ZIP_DEFLATED) as z:
+              for pack in ("behavior_pack", "resource_pack"):
+                  for file in sorted((root / pack).rglob("*")):
+                      if file.is_file():
+                          z.write(file, file.relative_to(root).as_posix())
+          print(f"Created {output} ({output.stat().st_size} bytes)")
+          PY
+
+      - name: Upload addon
+        uses: actions/upload-artifact@v4
+        with:
+          name: APOCALYPSE-mcaddon
+          path: APOCALYPSE.mcaddon
+          if-no-files-found: error
+          retention-days: 30
