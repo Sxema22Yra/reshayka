@@ -213,8 +213,9 @@ function makeCity(dim,origin) {
   put(dim,sx+6,oy+1,sz+2,"minecraft:barrel");         // quartermaster
   put(dim,sx+6,oy+1,sz+5,"minecraft:smithing_table"); // mechanic
   put(dim,sx+2,oy+1,sz+5,"minecraft:lectern");        // scientist
-  put(dim,sx+4,oy+1,sz+3,"minecraft:bell");            // guard alarm
-  put(dim,sx+4,oy+1,sz+4,"minecraft:lantern");
+  put(dim,sx+4,oy+1,sz+3,"minecraft:jukebox");         // radio console
+  put(dim,sx+4,oy+1,sz+4,"minecraft:bell");            // guard alarm
+  put(dim,sx+3,oy+1,sz+4,"minecraft:lantern");
   // Road barricades, lamp posts and abandoned vehicles represented by blocks.
   for(let k=0;k<10;k++) {
     const x=ox+10+k*9, z=oz+2;
