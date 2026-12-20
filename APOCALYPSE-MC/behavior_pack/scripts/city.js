@@ -505,7 +505,7 @@ world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
       apoc_med: { item:"minecraft:honey_bottle", amount:1, label:"медовый тоник" },
       apoc_supply: { item:"minecraft:bread", amount:4, label:"4 буханки хлеба" },
       apoc_mech: { item:"minecraft:coal", amount:5, label:"5 угля" },
-      apoc_watch: { item:"minecraft:arrow", amount:8, label:"8 стрел" },
+      apoc_watch: { item:"minecraft:torch", amount:8, label:"8 факелов" },
       apoc_scientist: { item:"minecraft:paper", amount:6, label:"6 листов бумаги" }
     };
     const offer=offers[role];
