@@ -151,6 +151,7 @@ function spawnIfMissing(dim,id,pos,tag,name) {
     if(dim.getEntities({tags:[tag],location:pos,maxDistance:160}).length) return;
     const e=dim.spawnEntity(id,pos);
     e.addTag(tag);
+    if (tag.startsWith(SURVIVOR_MARK + "_")) e.addTag(SURVIVOR_MARK);
     if(name) { e.nameTag=name; e.nameTagVisible=true; }
   } catch {}
 }
