@@ -209,7 +209,7 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
       headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
         contents: [{ role: "user", parts: content }],
-        generationConfig: { temperature: 0.2 }
+        generationConfig: { temperature: 0.2, maxOutputTokens: 2048, thinkingConfig: { thinkingLevel: "LOW" } }
       })
     });
     const data = await response.json().catch(() => ({}));
