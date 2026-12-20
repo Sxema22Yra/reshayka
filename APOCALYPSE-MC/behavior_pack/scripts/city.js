@@ -189,24 +189,106 @@ function populateCity(dim,origin) {
     }
   }
 }
+const dialogueCooldown = new Map();
+const questState = new Map();
+const ROLE_LINES = {
+  apoc_med: {
+    hello: "§aМедик: §fРад, что ты добрался. В больнице ещё могут быть полезные припасы.",
+    task: "§aЗадание медика: §fНайди в разрушенной больнице аптечные запасы и вернись ко мне.",
+    done: "§aМедик: §fОтличная работа. Теперь у убежища есть шанс продержаться."
+  },
+  apoc_supply: {
+    hello: "§eСнабженец: §fЯ веду учёт всего, что осталось в городе.",
+    task: "§eЗадание снабженца: §fОсмотри супермаркет и склад. Ищи нетронутые ящики.",
+    done: "§eСнабженец: §fЗапасы — это жизнь. Хорошая работа."
+  },
+  apoc_mech: {
+    hello: "§bМеханик: §fГенератор убежища можно восстановить, если найти детали.",
+    task: "§bЗадание механика: §fПроверь гараж и мастерскую, найди детали для ремонта.",
+    done: "§bМеханик: §fТеперь у нас будет стабильное питание."
+  },
+  apoc_watch: {
+    hello: "§6Сторож: §fПосле заката улицы становятся опаснее. Не задерживайся снаружи.",
+    task: "§6Задание сторожа: §fОсмотри перекрёсток у метро и сообщи, если увидишь заражённых.",
+    done: "§6Сторож: §fПринято. Я усилю наблюдение за этим сектором."
+  },
+  apoc_scientist: {
+    hello: "§dУчёный: §fВ лаборатории остались записи о первых днях заражения.",
+    task: "§dЗадание учёного: §fНайди лабораторный архив. Там может быть ответ о происхождении вспышки.",
+    done: "§dУчёный: §fЭти записи меняют всё. Нужно изучить их."
+  }
+};
+
+function roleFor(npc) {
+  for (const tag of Object.keys(ROLE_LINES)) {
+    try { if (npc.hasTag(tag)) return tag; } catch {}
+  }
+  return null;
+}
+world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
+  try {
+    if (!target || !target.hasTag(SURVIVOR_MARK)) return;
+    const role = roleFor(target);
+    if (!role) return;
+    const key = player.id + ":" + role;
+    const last = dialogueCooldown.get(key) || 0;
+    const now = system.currentTick;
+    if (now-last<40) return;
+    dialogueCooldown.set(key,now);
+    const state = questState.get(key) || 0;
+    const lines = ROLE_LINES[role];
+    if (state===0) {
+      player.sendMessage(lines.hello);
+      player.sendMessage(lines.task);
+      questState.set(key,1);
+    } else if (state===1) {
+      player.sendMessage("§fЗадание активно. " + lines.task);
+    } else {
+      player.sendMessage(lines.done);
+    }
+  } catch {}
+});
+
+function isNight() {
+  try {
+    const time = world.getTimeOfDay();
+    return time >= 12500 && time <= 23000;
+  } catch { return false; }
+}
+function nightPressure() {
+  if (!isNight() || cityClock%1200!==0) return;
+  for (const p of world.getAllPlayers()) {
+    try {
+      const nearby = p.dimension.getEntities({tags:[INFECTED_MARK+"_0"],location:p.location,maxDistance:150});
+      if (nearby.length===0) {
+        const angle=Math.random()*Math.PI*2;
+        const distance=18+Math.random()*12;
+        const pos={x:p.location.x+Math.cos(angle)*distance,y:p.location.y,z:p.location.z+Math.sin(angle)*distance};
+        const block=p.dimension.getBlock({x:Math.floor(pos.x),y:Math.floor(pos.y),z:Math.floor(pos.z)});
+        const above=p.dimension.getBlock({x:Math.floor(pos.x),y:Math.floor(pos.y)+1,z:Math.floor(pos.z)});
+        if(block&&above&&block.isAir&&above.isAir) continue;
+        try {
+          const zombie=p.dimension.spawnEntity(Math.random()<0.18?"minecraft:husk":"minecraft:zombie",pos);
+          zombie.nameTag="§2Заражённый";
+          zombie.addTag(INFECTED_MARK+"_night");
+          p.sendMessage("§c[ОПАСНОСТЬ] §fС наступлением ночи заражённые стали активнее.");
+        } catch {}
+      }
+    } catch {}
+  }
+}
 function tickSurvivorRoutines() {
   cityClock++;
   if(cityClock%200!==0) return;
+  nightPressure();
   for(const p of world.getAllPlayers()) {
     try {
       const survivors=p.dimension.getEntities({tags:[SURVIVOR_MARK],location:p.location,maxDistance:180});
       for(const npc of survivors) {
-        // Villager's own AI handles movement, shelter-seeking and daily village behavior.
-        // Periodic role callouts make the settlement feel inhabited without constant chat spam.
-        if(Math.random()<0.12) {
-          const lines=[
-            "§aЖитель: §fНужно проверить запасы в убежище.",
-            "§eСнабженец: §fСегодня на улицах слишком много заражённых.",
-            "§bМеханик: §fГенератору скоро понадобится обслуживание.",
-            "§6Сторож: §fНе уходите далеко от безопасной зоны.",
-            "§dУчёный: §fВ лаборатории могли остаться важные записи."
-          ];
-          p.sendMessage(lines[Math.floor(Math.random()*lines.length)]);
+        if(Math.random()<0.035) {
+          const role=roleFor(npc);
+          const lines=role?ROLE_LINES[role]:null;
+          if(lines) p.sendMessage(lines.hello);
         }
       }
     } catch {}
