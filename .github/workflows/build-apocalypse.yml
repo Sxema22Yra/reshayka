@@ -17,19 +17,32 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate pack manifests
+      - name: Validate pack JSON and required files
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
-          for p in [
-              Path("APOCALYPSE-MC/behavior_pack/manifest.json"),
-              Path("APOCALYPSE-MC/resource_pack/manifest.json"),
-          ]:
-              data = json.loads(p.read_text(encoding="utf-8"))
-              assert data["format_version"] == 2
-              assert data["header"]["uuid"]
-          print("Pack manifests: OK")
+          root = Path("APOCALYPSE-MC")
+          packs = [root / "behavior_pack", root / "resource_pack"]
+          json_files = [p for pack in packs for p in pack.rglob("*.json")]
+          for path in json_files:
+              json.loads(path.read_text(encoding="utf-8"))
+          bp = json.loads((packs[0] / "manifest.json").read_text(encoding="utf-8"))
+          rp = json.loads((packs[1] / "manifest.json").read_text(encoding="utf-8"))
+          assert bp["format_version"] == rp["format_version"] == 2
+          assert bp["header"]["uuid"] and rp["header"]["uuid"]
+          assert bp["dependencies"][1]["uuid"] == rp["header"]["uuid"]
+          required = [
+              packs[0] / "scripts/main.js",
+              packs[0] / "scripts/city.js",
+              packs[0] / "entities/runner.json",
+              packs[1] / "entity/apoc_runner.entity.json",
+              packs[1] / "models/entity/apoc_runner.geo.json",
+              packs[1] / "textures/entity/apoc_runner.png",
+          ]
+          missing = [str(p) for p in required if not p.is_file()]
+          assert not missing, f"Missing required addon files: {missing}"
+          print(f"JSON files: {len(json_files)} valid; pack links and required files: OK")
           PY
 
       - name: Validate JavaScript syntax
