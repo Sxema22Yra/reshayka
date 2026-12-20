@@ -276,6 +276,24 @@ app.post("/api/admin/books/:id/tasks", requireAdmin, (req, res) => {
   res.status(201).json({ id: Number(result.lastInsertRowid), verification_status: "pending" });
 });
 
+
+app.post("/api/admin/tasks/:id/review", requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const body = req.body || {};
+  const school = typeof body.solution_school === "string" ? body.solution_school.trim().slice(0, 12000) : "";
+  const explained = typeof body.solution_explained === "string" ? body.solution_explained.trim().slice(0, 12000) : "";
+  const status = body.verification_status === "verified" ? "verified" : "pending";
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: "Некорректный идентификатор задания." });
+  if (status === "verified" && (!school || !explained)) {
+    return res.status(400).json({ error: "Для подтверждения добавь школьное решение и объяснение." });
+  }
+  const result = db.prepare(
+    "UPDATE tasks SET solution_school = ?, solution_explained = ?, verification_status = ? WHERE id = ?"
+  ).run(school || null, explained || null, status, id);
+  if (!result.changes) return res.status(404).json({ error: "Задание не найдено." });
+  res.json({ id, verification_status: status });
+});
+
 app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
 const server = app.listen(PORT, () => console.log("Решайка запущена на порту " + PORT));
 function shutdown() {
