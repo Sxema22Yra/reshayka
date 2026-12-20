@@ -106,7 +106,7 @@ solveButton.addEventListener("click", async () => {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Не удалось решить задание.");
-    showSolution(data.answer + "\n\nСтатус: требуется независимая проверка.\n" + (data.note || ""));
+    showSolution(data.answer);
   } catch (error) {
     showSolution(error.message || "Ошибка соединения. Попробуй ещё раз.", true);
   } finally {
