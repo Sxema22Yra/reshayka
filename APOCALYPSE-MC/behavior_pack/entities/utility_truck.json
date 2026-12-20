@@ -65,6 +65,29 @@
         "value": 1
       },
       "minecraft:nameable": {}
+    },
+    "component_groups": {
+      "apoc:engine_off": {
+        "minecraft:movement": {
+          "value": 0
+        }
+      }
+    },
+    "events": {
+      "apoc:engine_empty": {
+        "add": {
+          "component_groups": [
+            "apoc:engine_off"
+          ]
+        }
+      },
+      "apoc:engine_refueled": {
+        "remove": {
+          "component_groups": [
+            "apoc:engine_off"
+          ]
+        }
+      }
     }
   }
 }
