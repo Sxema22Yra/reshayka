@@ -60,6 +60,38 @@ async function addPhotos(files) {
     }
   }
 }
+function openPhotoViewer(src, index) {
+  let viewer = $("photoViewer");
+  if (!viewer) {
+    viewer = document.createElement("div");
+    viewer.id = "photoViewer";
+    viewer.className = "photo-viewer";
+    viewer.setAttribute("role", "dialog");
+    viewer.setAttribute("aria-modal", "true");
+    viewer.setAttribute("aria-label", "Просмотр фотографии задания");
+    viewer.innerHTML = '<button class="photo-viewer-close" type="button" aria-label="Закрыть просмотр">×</button><img class="photo-viewer-image" alt=""><div class="photo-viewer-caption"></div>';
+    document.body.appendChild(viewer);
+    viewer.addEventListener("click", event => {
+      if (event.target === viewer || event.target.closest(".photo-viewer-close")) closePhotoViewer();
+    });
+  }
+  const image = viewer.querySelector(".photo-viewer-image");
+  image.src = src;
+  image.alt = "Фотография задания " + (index + 1);
+  viewer.querySelector(".photo-viewer-caption").textContent = "Фото " + (index + 1) + " · нажми вне фотографии, чтобы закрыть";
+  viewer.classList.add("open");
+  document.body.classList.add("photo-viewer-open");
+  viewer.querySelector(".photo-viewer-close").focus();
+}
+function closePhotoViewer() {
+  const viewer = $("photoViewer");
+  if (!viewer) return;
+  viewer.classList.remove("open");
+  document.body.classList.remove("photo-viewer-open");
+}
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closePhotoViewer();
+});
 function renderPhotos() {
   photoPreview.replaceChildren();
   selectedPhotos.forEach((photo, index) => {
@@ -68,6 +100,17 @@ function renderPhotos() {
     const img = document.createElement("img");
     img.src = photo.dataUrl;
     img.alt = "Фотография задания " + (index + 1);
+    img.title = "Нажми, чтобы увеличить";
+    img.tabIndex = 0;
+    img.setAttribute("role", "button");
+    img.setAttribute("aria-label", "Открыть фотографию задания " + (index + 1));
+    img.addEventListener("click", () => openPhotoViewer(photo.dataUrl, index));
+    img.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openPhotoViewer(photo.dataUrl, index);
+      }
+    });
     const label = document.createElement("span");
     label.textContent = "Фото " + (index + 1);
     const remove = document.createElement("button");
@@ -96,8 +139,8 @@ solveButton.addEventListener("click", async () => {
   if (!grade) return alert("Сначала выбери класс.");
   if (!task && selectedPhotos.length === 0) return alert("Напиши задание или прикрепи фото.");
   solveButton.disabled = true;
-  solveButton.querySelector("span").textContent = "Решайка решает…";
-  showSolution("Решайка решает задание…");
+  solveButton.querySelector("span").textContent = "Задание решает Решайка…";
+  showSolution("Задание решает Решайка");
   try {
     const response = await fetch("/api/solve", {
       method: "POST",
