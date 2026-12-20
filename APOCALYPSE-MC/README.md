@@ -1,4 +1,4 @@
-# APOCALYPSE — Minecraft Bedrock 26.13
+# APOCALYPSE 0.5.0 — Minecraft Bedrock 26.13
 
 Русскоязычный аддон выживания для Minecraft Bedrock (Android). Проект развивается как единый Behavior Pack + Resource Pack и собирается в один файл MCADDON.
 
