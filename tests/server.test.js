@@ -20,7 +20,7 @@ test("HTTP smoke tests for health, catalog and solver validation", async t => {
   const port = await freePort();
   const child = spawn(process.execPath, [path.join(__dirname, "..", "server.js")], {
     cwd: path.join(__dirname, ".."),
-    env: { ...process.env, PORT: String(port), GEMINI_API_KEY: "", ADMIN_TOKEN: "ci-test-token" },
+    env: { ...process.env, PORT: String(port), GROQ_API_KEY: "", ADMIN_TOKEN: "ci-test-token" },
     stdio: ["ignore", "pipe", "pipe"]
   });
   let logs = "";
@@ -46,6 +46,7 @@ test("HTTP smoke tests for health, catalog and solver validation", async t => {
   assert.equal(health.ok, true);
   assert.equal(health.service, "reshayka");
   assert.equal(health.aiConfigured, false);
+  assert.equal(health.aiProvider, "Groq");
 
   const catalogResponse = await fetch("http://127.0.0.1:" + port + "/api/catalog?grade=7&subject=" + encodeURIComponent("Алгебра"));
   assert.equal(catalogResponse.status, 200);
