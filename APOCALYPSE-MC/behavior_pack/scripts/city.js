@@ -234,6 +234,27 @@ function makeCity(dim,origin) {
       if((i%28===2)&&(j%28===2)) put(dim,ox+i,oy,oz+j,B.roadLine);
     }
   }
+  // Three connected satellite districts extend the playable city beyond the original 5x5 core.
+  // Each district has its own streets, service buildings and small green square.
+  for(let dx=0;dx<3;dx++) for(let dz=0;dz<3;dz++) {
+    const bx=ox+190+dx*22, bz=oz+190+dz*22;
+    const spec=TYPES[(dx*3+dz+7)%TYPES.length];
+    const [districtName,kind]=spec;
+    const wall=kind==="hospital"?"minecraft:white_concrete":kind==="garage"?"minecraft:iron_block":kind==="shop"?"minecraft:light_gray_concrete":"minecraft:stone_bricks";
+    shell(dim,bx+4,oy,bz+4,9,7,4,wall,B.floor,B.roof);
+    interior(dim,bx+4,oy,bz+4,kind);
+    put(dim,bx+7,oy+1,bz+7,"minecraft:chest");
+    put(dim,bx+4,oy+1,bz+2,"minecraft:cracked_stone_bricks");
+    put(dim,bx+12,oy+1,bz+5,"minecraft:lantern");
+  }
+  for(let i=0;i<70;i++) for(let j=0;j<70;j++) {
+    if(i%22<4||j%22<4) put(dim,ox+190+i,oy-1,oz+190+j,(i%22===0||j%22===0)?B.sidewalk:B.road);
+  }
+  // A small market square connects the new residential, service and industrial blocks.
+  for(let dx=0;dx<9;dx++) for(let dz=0;dz<9;dz++) put(dim,ox+221+dx,oy-1,oz+221+dz,"minecraft:polished_andesite");
+  put(dim,ox+225,oy,oz+225,"minecraft:bell");
+  put(dim,ox+227,oy,oz+225,"minecraft:lantern");
+
   // Two green spaces break up the dense city grid.
   for(let x=0;x<12;x++) for(let z=0;z<12;z++) put(dim,ox+100+x,oy-1,oz+42+z,"minecraft:grass_block");
   for(let x=0;x<10;x++) for(let z=0;z<10;z++) put(dim,ox+128+x,oy-1,oz+126+z,"minecraft:grass_block");
@@ -697,6 +718,27 @@ function tickSurvivorRoutines() {
         const role=roleFor(npc);
         // Survivors follow a day/night timetable: work or patrol by day, return indoors at night.
         runSurvivorSchedule(npc,role);
+        // Independent survivor work cycles: each role periodically contributes a useful resource.
+        if(cityClock%1200===0 && role) {
+          const production={
+            apoc_med:["minecraft:honey_bottle",1],
+            apoc_supply:["minecraft:bread",2],
+            apoc_mech:["minecraft:iron_nugget",3],
+            apoc_scientist:["minecraft:paper",2],
+            apoc_farmer:["minecraft:wheat",3],
+            apoc_cook:["minecraft:baked_potato",2],
+            apoc_scout:["minecraft:arrow",2]
+          }[role];
+          if(production) {
+            try {
+              const [item,amount]=production;
+              npc.dimension.spawnItem(new ItemStack(item,amount),{
+                x:npc.location.x+0.5,y:npc.location.y+0.2,z:npc.location.z+0.5
+              });
+              if(cityClock%2400===0) p.sendMessage("§a[ПОСЕЛЕНИЕ] §f"+npc.nameTag+" подготовил припасы: "+amount+" × "+item.replace("minecraft:","")+".");
+            } catch {}
+          }
+        }
         // The settlement guard calls for help when infected approach the safehouse.
         if(role==="apoc_watch") {
           const nearby=npc.dimension.getEntities({location:npc.location,maxDistance:14})
