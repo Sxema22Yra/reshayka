@@ -161,7 +161,10 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
     return res.status(503).json({ error: "ИИ пока не подключён. Добавь OPENAI_API_KEY в переменные окружения хостинга." });
   }
 
-  const dailyLimit = Number(process.env.DAILY_SOLVE_LIMIT || 100);
+  const configuredDailyLimit = Number(process.env.DAILY_SOLVE_LIMIT || 100);
+  const dailyLimit = Number.isFinite(configuredDailyLimit) && configuredDailyLimit > 0
+    ? Math.min(configuredDailyLimit, 10_000)
+    : 100;
   const dayKey = new Date().toISOString().slice(0, 10);
   const reserveDailySolve = db.transaction(() => {
     db.prepare("INSERT INTO usage_counters (day, solve_count) VALUES (?, 0) ON CONFLICT(day) DO NOTHING").run(dayKey);
