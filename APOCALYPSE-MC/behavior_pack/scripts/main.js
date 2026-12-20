@@ -1,7 +1,7 @@
 import "./city.js";
 import "./transport.js";
 import "./construction.js";
-import { world, system, EquipmentSlot } from "@minecraft/server";
+import { world, system, EquipmentSlot, BlockPermutation } from "@minecraft/server";
 
 const NEEDS = new Map();
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -496,6 +496,17 @@ function setCampaignStage(player,stage,message) {
 function putBlock(dim, x, y, z, type) {
   try { const b = dim.getBlock({ x, y, z }); if (b) b.setType(type); } catch {}
 }
+function placeBed(dim, x, y, z) {
+  const foot = dim.getBlock({ x, y, z });
+  const head = dim.getBlock({ x, y, z: z + 1 });
+  if (!foot || !head) throw new Error("Starter bed location unavailable");
+  foot.setPermutation(BlockPermutation.resolve("minecraft:bed", {
+    direction: 0, head_piece_bit: false, occupied_bit: false
+  }));
+  head.setPermutation(BlockPermutation.resolve("minecraft:bed", {
+    direction: 0, head_piece_bit: true, occupied_bit: false
+  }));
+}
 function buildBox(dim, x, y, z, w, h, d, wall, floor) {
   for (let ix = 0; ix < w; ix++) for (let iz = 0; iz < d; iz++) {
     putBlock(dim, x+ix, y, z+iz, floor);
@@ -536,7 +547,7 @@ function buildStarterSettlement(player) {
   putBlock(dim,x+4,y+1,z+23,"minecraft:water");
   putBlock(dim,x+23,y+1,z+23,"minecraft:cartography_table");
   putBlock(dim,x+24,y+1,z+23,"minecraft:bookshelf");
-  putBlock(dim,x+3,y+1,z+3,"minecraft:bed");
+  try { placeBed(dim,x+3,y+1,z+3); } catch {}
   putBlock(dim,x+12,y+1,z+3,"minecraft:crafting_table");
   putBlock(dim,x+13,y+1,z+3,"minecraft:anvil");
   putBlock(dim,x+3,y+1,z+13,"minecraft:barrel");
