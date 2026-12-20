@@ -33,6 +33,7 @@ world.afterEvents.playerInteractWithEntity.subscribe(({player,target})=>{
       }
       if(coal>0 && takeItem(player,"minecraft:coal")) {
         target.setDynamicProperty(FUEL_KEY,Math.min(24000,f+6000));
+        try { target.triggerEvent("apoc:engine_refueled"); } catch {}
         player.sendMessage("§a[АВТОМОБИЛЬ] §fУголь загружен. Запас топлива: "+Math.ceil(Math.min(24000,f+6000)/1200)+" мин.");
         return;
       }
@@ -60,6 +61,7 @@ system.runInterval(()=>{
         if(Math.hypot(velocity.x,velocity.z)<0.015) continue;
         const left=Math.max(0,fuel(v)-1);
         v.setDynamicProperty(FUEL_KEY,left);
+        if(left===0) { try { v.triggerEvent("apoc:engine_empty"); } catch {} }
         if(left===0 && tick%100===0) {
           for(const rider of riders) rider.sendMessage("§c[АВТОМОБИЛЬ] §fТопливо закончилось. Остановись и заправь транспорт углём.");
         }
