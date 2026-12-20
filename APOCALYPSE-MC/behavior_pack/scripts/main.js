@@ -119,7 +119,7 @@ const SETTLERS = [
 
 function ensureSettlers(player) {
   const dimension = player.dimension;
-  const origin = player.location;
+  const origin = { x: player.location.x + 150, y: player.location.y, z: player.location.z + 12 };
   for (const settler of SETTLERS) {
     let exists = false;
     try {
@@ -188,8 +188,10 @@ function buildBox(dim, x, y, z, w, h, d, wall, floor) {
 function buildStarterSettlement(player) {
   const key = player.id;
   if (BUILT.has(key)) return;
+  try { if (player.getDynamicProperty("apoc_base_built") === true) { BUILT.add(key); return; } } catch {}
   BUILT.add(key);
-  const dim = player.dimension, x = Math.floor(player.location.x)+10, y = Math.floor(player.location.y), z = Math.floor(player.location.z)+10;
+  try { player.setDynamicProperty("apoc_base_built", true); } catch {}
+  const dim = player.dimension, x = Math.floor(player.location.x)+150, y = Math.floor(player.location.y), z = Math.floor(player.location.z)+12;
   // Медпункт, мастерская, склад и жилой дом — с простыми внутренними предметами.
   buildBox(dim,x,y,z,7,4,7,"minecraft:stone_bricks","minecraft:oak_planks");
   buildBox(dim,x+10,y,z,7,4,7,"minecraft:deepslate_bricks","minecraft:stone");
