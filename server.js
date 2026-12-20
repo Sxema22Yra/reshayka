@@ -40,6 +40,10 @@ CREATE TABLE IF NOT EXISTS tasks (
 );
 CREATE INDEX IF NOT EXISTS idx_books_grade_subject ON books(grade, subject);
 CREATE INDEX IF NOT EXISTS idx_tasks_book_number ON tasks(book_id, task_number);
+CREATE TABLE IF NOT EXISTS usage_counters (
+  day TEXT PRIMARY KEY,
+  solve_count INTEGER NOT NULL DEFAULT 0
+);
 `);
 
 app.disable("x-powered-by");
@@ -155,6 +159,19 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
   if (!task && images.length === 0) return res.status(400).json({ error: "Напиши задание или загрузи фотографию." });
   if (!process.env.OPENAI_API_KEY) {
     return res.status(503).json({ error: "ИИ пока не подключён. Добавь OPENAI_API_KEY в переменные окружения хостинга." });
+  }
+
+  const dailyLimit = Number(process.env.DAILY_SOLVE_LIMIT || 100);
+  const dayKey = new Date().toISOString().slice(0, 10);
+  const reserveDailySolve = db.transaction(() => {
+    db.prepare("INSERT INTO usage_counters (day, solve_count) VALUES (?, 0) ON CONFLICT(day) DO NOTHING").run(dayKey);
+    const current = db.prepare("SELECT solve_count FROM usage_counters WHERE day = ?").get(dayKey).solve_count;
+    if (current >= dailyLimit) return false;
+    db.prepare("UPDATE usage_counters SET solve_count = solve_count + 1 WHERE day = ?").run(dayKey);
+    return true;
+  });
+  if (!reserveDailySolve()) {
+    return res.status(429).json({ error: "Дневной лимит решений на сегодня исчерпан. Попробуй завтра." });
   }
 
   const imagePattern = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
