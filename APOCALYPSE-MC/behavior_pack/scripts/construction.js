@@ -83,6 +83,27 @@ function consumeCost(inv, cost) {
 function markerNearby(dim, center) {
   return dim.getEntities({ location: center, maxDistance: 8, tags: [MARKER_TAG] }).length > 0;
 }
+function snapshotArea(dim, base) {
+  const snapshot = [];
+  for (let dx = 0; dx < 7; dx++) {
+    for (let dy = 1; dy <= 5; dy++) {
+      for (let dz = 0; dz < 7; dz++) {
+        const block = dim.getBlock({ x: base.x + dx, y: base.y + dy, z: base.z + dz });
+        if (!block) throw new Error("Construction area is not loaded");
+        snapshot.push({ x: base.x + dx, y: base.y + dy, z: base.z + dz, permutation: block.permutation });
+      }
+    }
+  }
+  return snapshot;
+}
+function restoreArea(dim, snapshot) {
+  for (const entry of snapshot) {
+    try {
+      const block = dim.getBlock({ x: entry.x, y: entry.y, z: entry.z });
+      if (block) block.setPermutation(entry.permutation);
+    } catch {}
+  }
+}
 function areaIsClear(dim, base) {
   for (let dx = -1; dx <= 7; dx++) {
     for (let dz = -1; dz <= 7; dz++) {
@@ -166,14 +187,6 @@ function buildModule(player, base, type) {
     }
     put(3, 1, 5, "minecraft:water");
   }
-  try {
-    const marker = dim.spawnEntity("minecraft:armor_stand", {
-      x: base.x + 3.5, y: base.y + 2, z: base.z + 3.5
-    });
-    marker.addTag(MARKER_TAG);
-    marker.addTag("apoc_module_" + type);
-    marker.addEffect("invisibility", 999999, { amplifier: 0, showParticles: false });
-  } catch {}
   player.sendMessage("§a[СТРОИТЕЛЬСТВО] §fПостроен модуль: " + MODULES[Object.keys(MODULES).find(k => MODULES[k].key === type)].name + ".");
 }
 world.afterEvents.itemUseOn.subscribe(({ source, itemStack, block }) => {
@@ -203,14 +216,21 @@ world.afterEvents.itemUseOn.subscribe(({ source, itemStack, block }) => {
       source.sendMessage("§7Ресурсы: " + module.cost.map(([id, n]) => n + " × " + id.replace("minecraft:", "")).join(", "));
       return;
     }
-    // Build first; only charge materials after all block placements succeed.
-    buildModule(source, base, module.key);
-    if (!consumeCost(inv, module.cost)) {
-      source.sendMessage("§c[СТРОИТЕЛЬСТВО] §fНе удалось списать материалы. Проверь инвентарь.");
-      return;
+    // Snapshot the complete footprint so a failed placement can be rolled back cleanly.
+    const snapshot = snapshotArea(source.dimension, base);
+    try {
+      buildModule(source, base, module.key);
+      if (!consumeCost(inv, module.cost)) {
+        restoreArea(source.dimension, snapshot);
+        source.sendMessage("§c[СТРОИТЕЛЬСТВО] §fМатериалы не списаны; площадка восстановлена.");
+        return;
+      }
+      registerModule(source.dimension.id, center, module.key);
+    } catch {
+      restoreArea(source.dimension, snapshot);
+      source.sendMessage("§c[СТРОИТЕЛЬСТВО] §fПостройка отменена, площадка восстановлена. Проверь свободное место и высоту.");
     }
-    registerModule(source.dimension.id, center, module.key);
   } catch {
-    source.sendMessage("§c[СТРОИТЕЛЬСТВО] §fНе удалось построить модуль. Проверь свободное место и высоту.");
+    source.sendMessage("§c[СТРОИТЕЛЬСТВО] §fНе удалось подготовить площадку. Материалы не списаны.");
   }
 });
