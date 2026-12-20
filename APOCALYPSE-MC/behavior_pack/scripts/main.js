@@ -219,7 +219,20 @@ function buildStarterSettlement(player) {
 }
 
 function advanceStory(player) {
-  const data = STORY.get(player.id) || { ticks: 0, step: 0, eventAt: 0 };
+  let data = STORY.get(player.id);
+  if (!data) {
+    const read = (key, fallback) => {
+      try {
+        const value = player.getDynamicProperty("apoc_story_" + key);
+        return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+      } catch { return fallback; }
+    };
+    data = {
+      ticks: Math.max(0, read("ticks", 0)),
+      step: clamp(Math.floor(read("step", 0)), 0, STORY_STEPS.length),
+      eventAt: Math.max(0, read("event_at", 0))
+    };
+  }
   data.ticks++;
   if (data.step < STORY_STEPS.length && data.ticks >= STORY_STEPS[data.step].at) {
     const s = STORY_STEPS[data.step++];
@@ -236,6 +249,13 @@ function advanceStory(player) {
     }
   }
   STORY.set(player.id, data);
+  if (data.ticks % 20 === 0) {
+    try {
+      player.setDynamicProperty("apoc_story_ticks", data.ticks);
+      player.setDynamicProperty("apoc_story_step", data.step);
+      player.setDynamicProperty("apoc_story_event_at", data.eventAt);
+    } catch {}
+  }
 }
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (!initialSpawn) return;
