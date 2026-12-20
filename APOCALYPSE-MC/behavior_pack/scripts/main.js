@@ -163,6 +163,19 @@ function buildStarterSettlement(player) {
   buildBox(dim,x+10,y,z,7,4,7,"minecraft:deepslate_bricks","minecraft:stone");
   buildBox(dim,x,y,z+10,7,4,7,"minecraft:oak_planks","minecraft:spruce_planks");
   buildBox(dim,x+10,y,z+10,7,4,7,"minecraft:mossy_stone_bricks","minecraft:oak_planks");
+  // Дополнительный квартал: пункт охраны, рынок, теплица и радиорубка.
+  buildBox(dim,x+20,y,z,9,4,7,"minecraft:stone_bricks","minecraft:polished_andesite");
+  buildBox(dim,x+20,y,z+10,9,4,7,"minecraft:oak_planks","minecraft:spruce_planks");
+  buildBox(dim,x,y,z+20,9,3,7,"minecraft:glass","minecraft:grass_block");
+  buildBox(dim,x+20,y,z+20,7,5,7,"minecraft:deepslate_bricks","minecraft:stone");
+  putBlock(dim,x+23,y+1,z+3,"minecraft:lectern");
+  putBlock(dim,x+24,y+1,z+3,"minecraft:chest");
+  putBlock(dim,x+23,y+1,z+13,"minecraft:composter");
+  putBlock(dim,x+24,y+1,z+13,"minecraft:barrel");
+  putBlock(dim,x+3,y+1,z+23,"minecraft:farmland");
+  putBlock(dim,x+4,y+1,z+23,"minecraft:water");
+  putBlock(dim,x+23,y+1,z+23,"minecraft:cartography_table");
+  putBlock(dim,x+24,y+1,z+23,"minecraft:bookshelf");
   putBlock(dim,x+3,y+1,z+3,"minecraft:bed");
   putBlock(dim,x+12,y+1,z+3,"minecraft:crafting_table");
   putBlock(dim,x+13,y+1,z+3,"minecraft:anvil");
