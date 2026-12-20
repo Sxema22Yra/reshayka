@@ -92,7 +92,7 @@ document.querySelectorAll(".mode").forEach(button => {
 function showSolution(message, isError = false) {
   solution.classList.remove("hidden");
   solution.textContent = message;
-  solution.style.borderColor = isError ? "#d95b7080" : "";
+  solution.classList.toggle("error", isError);
 }
 solveButton.addEventListener("click", async () => {
   const subject = $("solverSubject").value;
