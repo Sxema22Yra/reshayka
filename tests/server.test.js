@@ -88,6 +88,10 @@ test("HTTP smoke tests for health, catalog and solver validation", async t => {
   assert.equal(addedTaskResponse.status, 201);
   const addedTask = await addedTaskResponse.json();
 
+  const pendingTasksResponse = await fetch("http://127.0.0.1:" + port + "/api/books/" + addedBook.id + "/tasks");
+  const pendingTasks = await pendingTasksResponse.json();
+  assert.equal(pendingTasks.tasks[0].solution_school, null);
+
   const reviewResponse = await fetch("http://127.0.0.1:" + port + "/api/admin/tasks/" + addedTask.id + "/review", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer ci-test-token" },
