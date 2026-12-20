@@ -90,7 +90,9 @@ app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
     service: "reshayka",
-    aiConfigured: Boolean(process.env.OPENAI_API_KEY),
+    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    aiProvider: "Google Gemini",
+    aiModel: process.env.GEMINI_MODEL || "gemini-3.8-flash",
     catalogBooks: db.prepare("SELECT COUNT(*) AS count FROM books WHERE is_demo = 0").get().count
   });
 });
@@ -149,8 +151,8 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
   if (task.length > 12_000) return res.status(413).json({ error: "Текст задания слишком длинный." });
   if (images.length > 5) return res.status(400).json({ error: "Можно отправить не больше пяти фотографий." });
   if (!task && images.length === 0) return res.status(400).json({ error: "Напиши задание или загрузи фотографию." });
-  if (!process.env.OPENAI_API_KEY) {
-    return res.status(503).json({ error: "ИИ пока не подключён. Добавь OPENAI_API_KEY в переменные окружения хостинга." });
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(503).json({ error: "Бесплатный ИИ пока не подключён. Нужен GEMINI_API_KEY в переменных окружения хостинга." });
   }
 
   const imagePattern = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
@@ -164,7 +166,7 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
     if (bytes > 6 * 1024 * 1024) return res.status(413).json({ error: "Одна фотография превышает 6 МБ." });
     totalBytes += bytes;
     if (totalBytes > 30 * 1024 * 1024) return res.status(413).json({ error: "Общий размер фотографий превышает 30 МБ." });
-    content.push({ type: "input_image", image_url: image });
+    content.push({ inline_data: { mime_type: match[1] === "jpg" ? "image/jpeg" : "image/" + match[1], data: match[2] } });
   }
 
   const configuredDailyLimit = Number(process.env.DAILY_SOLVE_LIMIT || 100);
@@ -195,29 +197,39 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
     mode === "explain" ? "В режиме «Объяснить» сделай пояснения особенно подробными, разбери смысл каждого шага." : "В режиме «В тетрадь» сделай запись компактной, но не пропускай важные действия.",
     task ? "ТЕКСТ ЗАДАНИЯ:\n" + task : "Прочитай задание с приложенных фотографий."
   ].join("\n\n");
-  content.unshift({ type: "input_text", text: prompt });
+  content.push({ text: prompt });
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 45_000);
   try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
+    const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
       method: "POST",
       signal: controller.signal,
-      headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY, "Content-Type": "application/json" },
+      headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-        input: [{ role: "user", content }]
+        contents: [{ role: "user", parts: content }],
+        generationConfig: { temperature: 0.2 }
       })
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const status = response.status === 429 ? 503 : 502;
-      return res.status(status).json({ error: response.status === 429 ? "Сервис ИИ временно перегружен. Попробуй позже." : "Сервис ИИ не смог обработать задание. Попробуй ещё раз." });
+      console.error("Gemini API error:", response.status, data.error?.status || data.error?.message || "unknown");
+      if (response.status === 429) {
+        return res.status(503).json({ error: "Бесплатный лимит ИИ на данный момент исчерпан. Попробуй позже." });
+      }
+      if (response.status === 503) {
+        return res.status(503).json({ error: "Google Gemini сейчас перегружен. Попробуй ещё раз чуть позже." });
+      }
+      if (response.status === 401 || response.status === 403) {
+        return res.status(503).json({ error: "Ключ Google Gemini не принят. Проверь настройки GEMINI_API_KEY в хостинге." });
+      }
+      return res.status(502).json({ error: "Google Gemini не смог обработать задание. Попробуй ещё раз." });
     }
-    const answer = data.output_text || (data.output || [])
-      .flatMap(item => item.content || [])
-      .filter(item => item.type === "output_text")
-      .map(item => item.text).join("\n");
+    const answer = (data.candidates || [])
+      .flatMap(candidate => candidate.content?.parts || [])
+      .filter(part => typeof part.text === "string")
+      .map(part => part.text).join("\n");
     if (!answer) return res.status(502).json({ error: "ИИ вернул пустой ответ. Попробуй ещё раз." });
     return res.json({
       answer,
