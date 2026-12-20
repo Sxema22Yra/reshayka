@@ -105,3 +105,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .photo-viewer-close{position:absolute;top:18px;right:18px;width:44px;height:44px;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:30px;line-height:1;cursor:pointer}
 .photo-viewer-caption{color:#fff;font-size:14px;text-align:center}
 body.photo-viewer-open{overflow:hidden}
+
+/* Доступное открытие фото нажатием на всю карточку */
+.photo-card{cursor:zoom-in}
+.photo-card:focus-visible{outline:3px solid #76b9a3;outline-offset:3px}
+.photo-card .remove-photo{cursor:pointer}
