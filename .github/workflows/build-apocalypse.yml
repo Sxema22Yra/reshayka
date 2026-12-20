@@ -102,8 +102,16 @@ jobs:
           assert all(tag in main_js for tag in ("apoc_guard", "apoc_trader", "apoc_medic", "apoc_mechanic"))
           assert "Persist completion only after all starter structures" in main_js
           assert "Не удалось проверить инвентарь" in city_js
+          animations = json.loads((packs[1] / "animations/apoc_runner.animation.json").read_text(encoding="utf-8"))["animations"]
+          assert "animation.apoc_runner.walk" in animations
+          assert "animation.apoc_brute.walk" in animations
+          assert "animation.apoc_crawler.walk" in animations
+          brute_client = json.loads((packs[1] / "entity/apoc_brute.entity.json").read_text(encoding="utf-8"))["minecraft:client_entity"]["description"]["animations"]
+          crawler_client = json.loads((packs[1] / "entity/apoc_crawler.entity.json").read_text(encoding="utf-8"))["minecraft:client_entity"]["description"]["animations"]
+          assert brute_client["walk"] == "animation.apoc_brute.walk"
+          assert crawler_client["walk"] == "animation.apoc_crawler.walk"
           assert bp["header"]["version"] == rp["header"]["version"] == [0, 9, 6]
-          print(f"JSON files: {len(json_files)} valid; packs, custom infected, truck, rollback-safe construction, starter settler services, survivor routines, campaign and persistence checks: OK")
+          print(f"JSON files: {len(json_files)} valid; packs, unique infected walk animations, truck, rollback-safe construction, starter settler services, survivor routines, campaign and persistence checks: OK")
           PY
 
       - name: Validate JavaScript syntax
