@@ -112,6 +112,19 @@ try {
     // An iron ingot on a rail assembles a vanilla rideable trolley.
     const rails=new Set(["minecraft:rail","minecraft:powered_rail","minecraft:detector_rail","minecraft:activator_rail"]);
     if(itemStack.typeId==="minecraft:iron_ingot" && rails.has(block.typeId)) buildRailTrolley(source,block);
+    // Tune the shelter radio with a compass to begin the first signal objective.
+    if(itemStack.typeId==="minecraft:compass" && block.typeId==="minecraft:jukebox") {
+      try {
+        if(source.getDynamicProperty("apoc_radio_signal")===true) {
+          source.sendMessage("§e[РАДИО] §fСигнал уже настроен. Попробуй исследовать город и найти лабораторные записи.");
+        } else {
+          source.setDynamicProperty("apoc_radio_signal",true);
+          source.sendMessage("§6[СЮЖЕТ] §fРадио поймало слабый сигнал выживших. В городе есть кто-то ещё.");
+          source.sendMessage("§eНовая цель: §fИсследуй больницу и лабораторию, ищи записи о происхождении заражения.");
+          try { source.onScreenDisplay.setTitle("§6СИГНАЛ ПОЙМАН", {subtitle:"§fРадио убежища снова работает"}); } catch {}
+        }
+      } catch {}
+    }
   });
 } catch {}
 
