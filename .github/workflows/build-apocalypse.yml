@@ -66,7 +66,15 @@ jobs:
           assert {"apoc:runner", "apoc:brute", "apoc:crawler"} <= identifiers
           assert {"apoc:runner", "apoc:brute", "apoc:crawler"} <= client_ids
           assert {"geometry.apoc_runner", "geometry.apoc_brute", "geometry.apoc_crawler"} <= geometry_ids
-          print(f"JSON files: {len(json_files)} valid; pack links, three client entities, three geometries and required files: OK")
+          main_js = (packs[0] / "scripts/main.js").read_text(encoding="utf-8")
+          city_js = (packs[0] / "scripts/city.js").read_text(encoding="utf-8")
+          for marker in ("CAMPAIGN_OBJECTIVES", "function campaignStage", "function clothingInsulation", "EquipmentSlot"):
+              assert marker in main_js, f"Missing survival/campaign feature: {marker}"
+          assert "campaignStage(source)===3" in main_js
+          assert "stage===4" in main_js
+          assert 'player.setDynamicProperty("apoc_campaign_stage",3)' in city_js
+          assert "cachesFilled = true; // Never refill" in city_js
+          print(f"JSON files: {len(json_files)} valid; packs, three custom infected, campaign, clothing insulation and loot persistence: OK")
           PY
 
       - name: Validate JavaScript syntax
