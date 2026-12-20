@@ -42,7 +42,12 @@ jobs:
           ]
           missing = [str(p) for p in required if not p.is_file()]
           assert not missing, f"Missing required addon files: {missing}"
-          print(f"JSON files: {len(json_files)} valid; pack links and required files: OK")
+          identifiers = {
+              json.loads(p.read_text(encoding="utf-8")).get("minecraft:entity", {}).get("description", {}).get("identifier")
+              for p in (packs[0] / "entities").glob("*.json")
+          }
+          assert {"apoc:runner", "apoc:brute", "apoc:crawler"} <= identifiers
+          print(f"JSON files: {len(json_files)} valid; pack links, three infected entities and required files: OK")
           PY
 
       - name: Validate JavaScript syntax
