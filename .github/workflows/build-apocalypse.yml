@@ -33,7 +33,8 @@ jobs:
           assert bp["header"]["min_engine_version"] >= [1, 21, 60]
           assert next(d for d in bp["dependencies"] if d.get("module_name") == "@minecraft/server")["version"] == "1.17.0"
           assert bp["header"]["uuid"] and rp["header"]["uuid"]
-          assert bp["dependencies"][1]["uuid"] == rp["header"]["uuid"]
+          rp_dependency = next(d for d in bp["dependencies"] if d.get("uuid") == rp["header"]["uuid"])
+          assert rp_dependency["version"] == rp["header"]["version"]
           required = [
               packs[0] / "scripts/main.js",
               packs[0] / "scripts/city.js",
@@ -116,7 +117,7 @@ jobs:
           crawler_client = json.loads((packs[1] / "entity/apoc_crawler.entity.json").read_text(encoding="utf-8"))["minecraft:client_entity"]["description"]["animations"]
           assert brute_client["walk"] == "animation.apoc_brute.walk"
           assert crawler_client["walk"] == "animation.apoc_crawler.walk"
-          assert bp["header"]["version"] == rp["header"]["version"] == [0, 9, 8]
+          assert bp["header"]["version"] == rp["header"]["version"] == [0, 9, 9]
           print(f"JSON files: {len(json_files)} valid; packs, unique infected walk animations, truck, rollback-safe construction, starter settler services, survivor routines, campaign and persistence checks: OK")
           PY
 
