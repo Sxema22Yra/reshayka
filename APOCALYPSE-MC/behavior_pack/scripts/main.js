@@ -219,6 +219,19 @@ system.runInterval(() => {
           if (fuel > 0 && dx*dx+dy*dy+dz*dz <= 400) n.energy = clamp(n.energy+3,0,100);
         }
       } catch {}
+      // Close contact with infected raises the contamination meter; it slowly eases when safe.
+      if (n.ticks % 200 === 0) {
+        try {
+          const threats=player.dimension.getEntities({location:player.location,maxDistance:5})
+            .filter(e=>e.typeId==="minecraft:zombie"||e.typeId==="minecraft:husk");
+          if(threats.length>0) {
+            n.infection=clamp(n.infection+1,0,100);
+            if(n.infection===30||n.infection===70||n.infection===90) player.sendMessage("§c[ЗАРАЖЕНИЕ] §fРиск заражения повышается. Держись подальше от заражённых.");
+          } else if(n.ticks%1200===0) {
+            n.infection=clamp(n.infection-1,0,100);
+          }
+        } catch {}
+      }
       // Status effects are applied in short refresh windows; they do not permanently alter the player.
       try {
         if (n.thirst <= 5) player.addEffect("weakness", 120, { amplifier: 0, showParticles: false });
