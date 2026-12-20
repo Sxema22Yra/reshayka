@@ -1,4 +1,4 @@
-
+"use strict";
 require("dotenv").config();
 const express = require("express");
 const path = require("path");
@@ -7,336 +7,216 @@ const Database = require("better-sqlite3");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
-
+const SUBJECTS = ["Математика", "Алгебра", "Геометрия", "Русский язык", "Физика", "Биология"];
 const dataDir = path.join(__dirname, "data");
 fs.mkdirSync(dataDir, { recursive: true });
-
 const db = new Database(path.join(dataDir, "reshayka.db"));
 db.pragma("journal_mode = WAL");
+db.pragma("foreign_keys = ON");
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS books (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  grade INTEGER NOT NULL,
+  grade INTEGER NOT NULL CHECK (grade BETWEEN 5 AND 11),
   subject TEXT NOT NULL,
   title TEXT NOT NULL,
   authors TEXT DEFAULT '',
   publisher TEXT DEFAULT '',
   year INTEGER,
   edition TEXT DEFAULT '',
-  is_demo INTEGER DEFAULT 0
+  is_demo INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-
 CREATE TABLE IF NOT EXISTS tasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  book_id INTEGER NOT NULL REFERENCES books(id),
+  book_id INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
   page INTEGER,
   task_number TEXT NOT NULL,
   task_text TEXT NOT NULL,
   solution_school TEXT,
   solution_explained TEXT,
-  verification_status TEXT DEFAULT 'pending'
+  verification_status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE INDEX IF NOT EXISTS idx_books_grade_subject ON books(grade, subject);
+CREATE INDEX IF NOT EXISTS idx_tasks_book_number ON tasks(book_id, task_number);
 `);
 
-app.use(express.json({ limit: "30mb" }));
-app.use(express.static(path.join(__dirname, "public")));
+app.disable("x-powered-by");
+app.use(express.json({ limit: "42mb" }));
+app.use(express.static(path.join(__dirname, "public"), { etag: true, maxAge: "1h" }));
+
+// Простое ограничение частоты запросов на экземпляр сервера.
+// Для нескольких экземпляров в production замените хранилище на Redis.
+const rateBuckets = new Map();
+function rateLimit({ windowMs = 60_000, max = 12 } = {}) {
+  return (req, res, next) => {
+    const now = Date.now();
+    const key = req.ip || req.socket.remoteAddress || "unknown";
+    let bucket = rateBuckets.get(key);
+    if (!bucket || now >= bucket.resetAt) {
+      bucket = { count: 0, resetAt: now + windowMs };
+      rateBuckets.set(key, bucket);
+    }
+    bucket.count += 1;
+    res.setHeader("RateLimit-Limit", String(max));
+    res.setHeader("RateLimit-Remaining", String(Math.max(0, max - bucket.count)));
+    if (bucket.count > max) {
+      res.setHeader("Retry-After", String(Math.ceil((bucket.resetAt - now) / 1000)));
+      return res.status(429).json({ error: "Слишком много запросов. Подожди немного и попробуй снова." });
+    }
+    if (rateBuckets.size > 5000) {
+      for (const [ip, item] of rateBuckets) if (now >= item.resetAt) rateBuckets.delete(ip);
+    }
+    next();
+  };
+}
+const solveLimiter = rateLimit({ windowMs: 60_000, max: 8 });
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true, service: "reshayka" });
+  res.json({
+    ok: true,
+    service: "reshayka",
+    aiConfigured: Boolean(process.env.OPENAI_API_KEY),
+    catalogBooks: db.prepare("SELECT COUNT(*) AS count FROM books WHERE is_demo = 0").get().count
+  });
 });
 
-app.post("/api/solve", async (req, res) => {
-  const {
-    task,
-    grade,
-    subject,
-    mode,
-    images,
-    imageDataUrl
-  } = req.body || {};
-
-  const classNumber = Number(grade);
-
-  if (
-    !Number.isInteger(classNumber) ||
-    classNumber < 5 ||
-    classNumber > 11
-  ) {
-    return res.status(400).json({
-      error: "Выберите класс от 5 до 11."
-    });
+app.get("/api/catalog", (req, res) => {
+  const grade = req.query.grade === undefined || req.query.grade === "" ? null : Number(req.query.grade);
+  const subject = typeof req.query.subject === "string" ? req.query.subject.trim() : "";
+  const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 100) : "";
+  if (grade !== null && (!Number.isInteger(grade) || grade < 5 || grade > 11)) {
+    return res.status(400).json({ error: "Класс должен быть от 5 до 11." });
   }
+  if (subject && !SUBJECTS.includes(subject)) return res.status(400).json({ error: "Неизвестный предмет." });
+  const where = ["is_demo = 0"];
+  const args = [];
+  if (grade !== null) { where.push("grade = ?"); args.push(grade); }
+  if (subject) { where.push("subject = ?"); args.push(subject); }
+  if (q) { where.push("(title LIKE ? OR authors LIKE ? OR publisher LIKE ?)"); args.push("%" + q + "%", "%" + q + "%", "%" + q + "%"); }
+  const books = db.prepare(
+    "SELECT id, grade, subject, title, authors, publisher, year, edition FROM books WHERE " +
+    where.join(" AND ") + " ORDER BY grade, subject, title LIMIT 100"
+  ).all(...args);
+  res.json({ books, total: books.length });
+});
 
-  if (typeof subject !== "string" || !subject.trim()) {
-    return res.status(400).json({
-      error: "Выберите предмет."
-    });
+app.get("/api/search", (req, res) => {
+  const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 120) : "";
+  const grade = req.query.grade === undefined || req.query.grade === "" ? null : Number(req.query.grade);
+  if (q.length < 2) return res.status(400).json({ error: "Введи минимум два символа для поиска." });
+  if (grade !== null && (!Number.isInteger(grade) || grade < 5 || grade > 11)) {
+    return res.status(400).json({ error: "Класс должен быть от 5 до 11." });
   }
+  const books = db.prepare(
+    "SELECT id, grade, subject, title, authors FROM books WHERE is_demo = 0 AND (title LIKE ? OR authors LIKE ?) " +
+    (grade === null ? "" : "AND grade = ? ") + "ORDER BY grade LIMIT 30"
+  ).all(...(grade === null ? ["%" + q + "%", "%" + q + "%"] : ["%" + q + "%", "%" + q + "%", grade]));
+  const tasks = db.prepare(
+    "SELECT t.id, t.task_number, t.task_text, t.page, b.grade, b.subject, b.title AS book_title " +
+    "FROM tasks t JOIN books b ON b.id = t.book_id WHERE b.is_demo = 0 AND (t.task_text LIKE ? OR t.task_number LIKE ?) " +
+    (grade === null ? "" : "AND b.grade = ? ") + "ORDER BY b.grade LIMIT 50"
+  ).all(...(grade === null ? ["%" + q + "%", "%" + q + "%"] : ["%" + q + "%", "%" + q + "%", grade]));
+  res.json({ books, tasks });
+});
 
-  const hasTask =
-    typeof task === "string" &&
-    task.trim().length >= 3;
+const gradeRules = {
+  5: "Используй арифметику, натуральные числа, дроби, проценты, простые уравнения и базовую геометрию. Не используй алгебру старших классов.",
+  6: "Используй дроби, отношения, пропорции, проценты, отрицательные числа и простые уравнения. Не используй методы старшей алгебры.",
+  7: "Используй выражения, линейные уравнения, базовые функции и геометрические теоремы уровня 7 класса.",
+  8: "Используй квадратные корни, квадратные уравнения и геометрию уровня 8 класса. Не используй темы старших классов.",
+  9: "Используй системы уравнений, квадратные уравнения, неравенства, функции и геометрию уровня 9 класса.",
+  10: "Используй тригонометрию, степени, логарифмы и начала анализа в пределах программы 10 класса.",
+  11: "Используй методы старшей школы в пределах программы 11 класса."
+};
 
-  // Поддерживаем и новый список фотографий,
-  // и старый формат с одной фотографией.
-  const photoList = Array.isArray(images)
-    ? images
-    : imageDataUrl
-      ? [imageDataUrl]
-      : [];
+app.post("/api/solve", solveLimiter, async (req, res) => {
+  const body = req.body || {};
+  const task = typeof body.task === "string" ? body.task.trim() : "";
+  const grade = Number(body.grade);
+  const subject = typeof body.subject === "string" ? body.subject.trim() : "";
+  const mode = body.mode === "explain" ? "explain" : "school";
+  const images = Array.isArray(body.images) ? body.images : (body.imageDataUrl ? [body.imageDataUrl] : []);
 
-  if (photoList.length > 5) {
-    return res.status(400).json({
-      error: "Можно отправить не больше 5 фотографий за раз."
-    });
-  }
-
-  if (!hasTask && photoList.length === 0) {
-    return res.status(400).json({
-      error: "Напишите задание или загрузите фотографию."
-    });
-  }
-
-  const imagePattern =
-    /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/;
-
-  let totalImageSize = 0;
-
-  for (const photo of photoList) {
-    if (
-      typeof photo !== "string" ||
-      !imagePattern.test(photo)
-    ) {
-      return res.status(400).json({
-        error: "Поддерживаются фотографии JPG, PNG и WEBP."
-      });
-    }
-
-    if (photo.length > 8 * 1024 * 1024) {
-      return res.status(413).json({
-        error: "Одна из фотографий слишком большая."
-      });
-    }
-
-    totalImageSize += photo.length;
-  }
-
-  if (totalImageSize > 24 * 1024 * 1024) {
-    return res.status(413).json({
-      error: "Общий размер фотографий слишком большой."
-    });
-  }
-
+  if (!Number.isInteger(grade) || grade < 5 || grade > 11) return res.status(400).json({ error: "Выбери класс от 5 до 11." });
+  if (!SUBJECTS.includes(subject)) return res.status(400).json({ error: "Выбери предмет из списка." });
+  if (task.length > 12_000) return res.status(413).json({ error: "Текст задания слишком длинный." });
+  if (images.length > 5) return res.status(400).json({ error: "Можно отправить не больше пяти фотографий." });
+  if (!task && images.length === 0) return res.status(400).json({ error: "Напиши задание или загрузи фотографию." });
   if (!process.env.OPENAI_API_KEY) {
-    return res.status(503).json({
-      error: "ИИ пока не подключён. Добавьте OPENAI_API_KEY в Variables на Railway."
-    });
+    return res.status(503).json({ error: "ИИ пока не подключён. Добавь OPENAI_API_KEY в переменные окружения хостинга." });
   }
 
-  const gradeRules = {
-    5: `
-5 КЛАСС:
-Используй арифметику, натуральные числа,
-обыкновенные и десятичные дроби, проценты,
-простые уравнения и базовую геометрию.
-Не используй алгебраические методы старших классов.
-`,
-    6: `
-6 КЛАСС:
-Используй дроби, отношения, пропорции,
-проценты, отрицательные числа, простые уравнения.
-Не используй методы старшей алгебры.
-`,
-    7: `
-7 КЛАСС:
-Используй выражения, линейные уравнения,
-базовые функции и изученные геометрические теоремы.
-Не используй методы 8–11 классов.
-`,
-    8: `
-8 КЛАСС:
-Используй квадратные корни, квадратные уравнения,
-преобразования выражений и геометрические теоремы
-в пределах программы 8 класса.
-Не используй методы старших классов.
-`,
-    9: `
-9 КЛАСС:
-Используй системы уравнений, квадратные уравнения,
-неравенства, функции, прогрессии и геометрические
-методы программы 9 класса.
-Не используй производные и интегралы.
-`,
-    10: `
-10 КЛАСС:
-Используй тригонометрию, степени, логарифмы
-и начала математического анализа только в пределах
-программы 10 класса.
-Не используй ещё не изученные методы 11 класса.
-`,
-    11: `
-11 КЛАСС:
-Используй методы старшей школы:
-производные, интегралы, логарифмы,
-тригонометрию и другие изученные темы.
-`
-  };
-
-  const prompt = `Ты — школьный помощник сайта «Решайка».
-
-ПРЕДМЕТ: ${subject}.
-КЛАСС УЧЕНИКА: ${classNumber}.
-
-ГЛАВНОЕ ПРАВИЛО:
-Решай строго на уровне выбранного класса.
-Не используй методы, формулы и темы,
-которые ученик ещё не должен изучать.
-
-ПРАВИЛА ВЫБРАННОГО КЛАССА:
-${gradeRules[classNumber]}
-
-ВАЖНО:
-- Учитывай типичную школьную программу.
-- Если тема могла ещё не изучаться,
-  выбери более простой школьный способ.
-- Не используй университетские методы.
-- Не усложняй решение без необходимости.
-- Не выдумывай правила конкретного учебника.
-- Не придумывай отсутствующие числа и условия.
-- Если условие неразборчиво, сообщи об этом.
-
-ФОТОГРАФИИ:
-Ученик может приложить несколько фотографий.
-Рассматривай их как страницы одного задания.
-Сопоставляй информацию между фотографиями.
-Если на фотографиях несколько упражнений,
-решай их по порядку.
-Не пропускай видимые части задания.
-
-ОБЯЗАТЕЛЬНЫЙ ПОРЯДОК ОТВЕТА:
-
-СНАЧАЛА — ПОЛНОЕ ШКОЛЬНОЕ РЕШЕНИЕ.
-
-Оформи его так, как ученик должен записать
-в школьную тетрадь:
-- Показывай все необходимые действия.
-- Не пропускай важные вычисления.
-- Используй школьные обозначения и знаки.
-- Для физики используй «Дано», «Найти»,
-  «Решение», «Ответ».
-- Для геометрии используй «Дано»,
-  «Доказать» или «Найти», «Решение», «Ответ».
-- Для остальных предметов используй
-  подходящее школьное оформление.
-- Если есть несколько пунктов, реши их по порядку.
-
-ПОСЛЕ ПОЛНОГО РЕШЕНИЯ — ОТДЕЛЬНЫЙ РАЗДЕЛ:
-
-ОБЪЯСНЕНИЕ ПРОСТЫМИ СЛОВАМИ
-
-В нём объясни ученику, что и почему
-делалось в решении.
-Пиши понятно, без сложных терминов.
-Не повторяй всё решение целиком.
-
-В конце школьного решения обязательно укажи ответ
-и проверку, если она возможна.
-
-Отвечай на русском языке.
-Не утверждай, что решение проверено учителем.
-
-${hasTask
-  ? `ТЕКСТ ЗАДАНИЯ:\n${task.trim().slice(0, 12000)}`
-  : "ЗАДАНИЕ НУЖНО ПРОЧИТАТЬ С ПРИЛОЖЕННЫХ ФОТОГРАФИЙ."}
-
-Режим «Объяснить» выбран: ${mode === "explain" ? "да, сделай заключительное объяснение подробнее" : "нет, обычное объяснение"}.
-При любом режиме школьное решение должно идти первым.`;
-
-  const content = [
-    {
-      type: "input_text",
-      text: prompt
-    }
-  ];
-
-  for (const photo of photoList) {
-    content.push({
-      type: "input_image",
-      image_url: photo
-    });
+  const imagePattern = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
+  const content = [];
+  let totalBytes = 0;
+  for (const image of images) {
+    if (typeof image !== "string") return res.status(400).json({ error: "Некорректный формат фотографии." });
+    const match = image.match(imagePattern);
+    if (!match) return res.status(400).json({ error: "Поддерживаются только JPG, PNG и WEBP." });
+    const bytes = Buffer.from(match[2], "base64").length;
+    if (bytes > 6 * 1024 * 1024) return res.status(413).json({ error: "Одна фотография превышает 6 МБ." });
+    totalBytes += bytes;
+    if (totalBytes > 30 * 1024 * 1024) return res.status(413).json({ error: "Общий размер фотографий превышает 30 МБ." });
+    content.push({ type: "input_image", image_url: image });
   }
+
+  const prompt = [
+    "Ты — школьный помощник сайта «Решайка». Отвечай на русском языке.",
+    "Предмет: " + subject + ". Класс: " + grade + ".",
+    "Уровень программы: " + gradeRules[grade],
+    "Не выдумывай данные и не скрывай неопределённость. Если фото неразборчиво, попроси более чёткое изображение. Если не хватает условия, задай уточнение.",
+    "Сначала дай школьное решение с необходимыми действиями, затем отдельный раздел «Объяснение простыми словами».",
+    "Для физики используй «Дано», «Найти», «Решение», «Ответ». Для геометрии — «Дано», «Доказать/Найти», «Решение», «Ответ». Для остальных предметов используй подходящее оформление.",
+    "Показывай ход рассуждения в виде понятных учебных шагов, но не выдавай догадки за факты.",
+    mode === "explain" ? "В режиме «Объяснить» сделай пояснения особенно подробными, разбери смысл каждого шага." : "В режиме «В тетрадь» сделай запись компактной, но не пропускай важные действия.",
+    task ? "ТЕКСТ ЗАДАНИЯ:\n" + task : "Прочитай задание с приложенных фотографий."
+  ].join("\n\n");
+  content.unshift({ type: "input_text", text: prompt });
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25000);
-
+  const timeout = setTimeout(() => controller.abort(), 45_000);
   try {
-    const response = await fetch(
-      "https://api.openai.com/v1/responses",
-      {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-          input: [
-            {
-              role: "user",
-              content
-            }
-          ]
-        })
-      }
-    );
-
-    const data = await response.json();
-
+    const response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      signal: controller.signal,
+      headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
+        input: [{ role: "user", content }]
+      })
+    });
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      return res.status(502).json({
-        error: data.error?.message || "Не удалось получить ответ ИИ."
-      });
+      const status = response.status === 429 ? 503 : 502;
+      return res.status(status).json({ error: response.status === 429 ? "Сервис ИИ временно перегружен. Попробуй позже." : "Сервис ИИ не смог обработать задание. Попробуй ещё раз." });
     }
-
-    const answer =
-      data.output_text ||
-      (data.output || [])
-        .flatMap(item => item.content || [])
-        .filter(item => item.type === "output_text")
-        .map(item => item.text)
-        .join("\n");
-
-    if (!answer) {
-      return res.status(502).json({
-        error: "ИИ вернул пустой ответ. Попробуйте ещё раз."
-      });
-    }
-
+    const answer = data.output_text || (data.output || [])
+      .flatMap(item => item.content || [])
+      .filter(item => item.type === "output_text")
+      .map(item => item.text).join("\n");
+    if (!answer) return res.status(502).json({ error: "ИИ вернул пустой ответ. Попробуй ещё раз." });
     return res.json({
       answer,
       verification_status: "needs_review",
-      note: "Решение создано ИИ и пока не прошло независимую проверку."
+      note: "Решение создано ИИ и не прошло независимую проверку учителем."
     });
-
   } catch (error) {
-    const message =
-      error.name === "AbortError"
-        ? "Превышено время ожидания. Попробуйте ещё раз."
-        : "Ошибка соединения с сервисом ИИ.";
-
-    return res.status(502).json({ error: message });
-
+    return res.status(502).json({
+      error: error.name === "AbortError" ? "Превышено время ожидания. Попробуй ещё раз." : "Не удалось связаться с сервисом ИИ."
+    });
   } finally {
     clearTimeout(timeout);
   }
 });
 
-app.get("*", (_req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
-});
-
-app.listen(PORT, () => {
-  console.log(`Решайка запущена на порту ${PORT}`);
-});
+app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "public", "index.html")));
+const server = app.listen(PORT, () => console.log("Решайка запущена на порту " + PORT));
+function shutdown() {
+  server.close(() => {
+    try { db.close(); } finally { process.exit(0); }
+  });
+}
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);
