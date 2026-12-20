@@ -153,6 +153,20 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
     return res.status(503).json({ error: "ИИ пока не подключён. Добавь OPENAI_API_KEY в переменные окружения хостинга." });
   }
 
+  const imagePattern = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
+  const content = [];
+  let totalBytes = 0;
+  for (const image of images) {
+    if (typeof image !== "string") return res.status(400).json({ error: "Некорректный формат фотографии." });
+    const match = image.match(imagePattern);
+    if (!match) return res.status(400).json({ error: "Поддерживаются только JPG, PNG и WEBP." });
+    const bytes = Buffer.from(match[2], "base64").length;
+    if (bytes > 6 * 1024 * 1024) return res.status(413).json({ error: "Одна фотография превышает 6 МБ." });
+    totalBytes += bytes;
+    if (totalBytes > 30 * 1024 * 1024) return res.status(413).json({ error: "Общий размер фотографий превышает 30 МБ." });
+    content.push({ type: "input_image", image_url: image });
+  }
+
   const configuredDailyLimit = Number(process.env.DAILY_SOLVE_LIMIT || 100);
   const dailyLimit = Number.isFinite(configuredDailyLimit) && configuredDailyLimit > 0
     ? Math.min(configuredDailyLimit, 10_000)
@@ -167,20 +181,6 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
   });
   if (!reserveDailySolve()) {
     return res.status(429).json({ error: "Дневной лимит решений на сегодня исчерпан. Попробуй завтра." });
-  }
-
-  const imagePattern = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
-  const content = [];
-  let totalBytes = 0;
-  for (const image of images) {
-    if (typeof image !== "string") return res.status(400).json({ error: "Некорректный формат фотографии." });
-    const match = image.match(imagePattern);
-    if (!match) return res.status(400).json({ error: "Поддерживаются только JPG, PNG и WEBP." });
-    const bytes = Buffer.from(match[2], "base64").length;
-    if (bytes > 6 * 1024 * 1024) return res.status(413).json({ error: "Одна фотография превышает 6 МБ." });
-    totalBytes += bytes;
-    if (totalBytes > 30 * 1024 * 1024) return res.status(413).json({ error: "Общий размер фотографий превышает 30 МБ." });
-    content.push({ type: "input_image", image_url: image });
   }
 
   const prompt = [
