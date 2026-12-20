@@ -6,7 +6,7 @@ const photoInput = $("taskPhoto");
 const photoPreview = $("photoPreview");
 const solution = $("solution");
 const solveButton = $("solveBtn");
-const MAX_PHOTOS = 5;
+const MAX_PHOTOS = 3;
 const MAX_SIZE = 6 * 1024 * 1024;
 const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
@@ -41,7 +41,7 @@ function readPhoto(file) {
 async function addPhotos(files) {
   for (const file of Array.from(files || [])) {
     if (selectedPhotos.length >= MAX_PHOTOS) {
-      alert("Можно добавить не больше пяти фотографий.");
+      alert("Можно добавить не больше трёх фотографий.");
       break;
     }
     if (!allowedTypes.includes(file.type)) {
