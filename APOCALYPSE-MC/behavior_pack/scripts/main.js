@@ -238,20 +238,26 @@ system.runInterval(() => {
       try {
         let fuel = Number(player.getDynamicProperty("apoc_generator_fuel")) || 0;
         if (fuel > 0) {
-          fuel = Math.max(0, fuel - 100);
-          player.setDynamicProperty("apoc_generator_fuel", fuel);
           const gx = Number(player.getDynamicProperty("apoc_generator_x"));
           const gy = Number(player.getDynamicProperty("apoc_generator_y"));
           const gz = Number(player.getDynamicProperty("apoc_generator_z"));
           const dx = player.location.x-gx, dy = player.location.y-gy, dz = player.location.z-gz;
-          if (fuel > 0 && dx*dx+dy*dy+dz*dz <= 400) n.energy = clamp(n.energy+3,0,100);
+          // Fuel is consumed only while the player is close enough to receive power.
+          if (dx*dx+dy*dy+dz*dz <= 400) {
+            fuel = Math.max(0, fuel - 100);
+            player.setDynamicProperty("apoc_generator_fuel", fuel);
+            n.energy = clamp(n.energy+3,0,100);
+          }
         }
       } catch {}
       // Close contact with infected raises the contamination meter; it slowly eases when safe.
       if (n.ticks % 200 === 0) {
         try {
           const threats=player.dimension.getEntities({location:player.location,maxDistance:5})
-            .filter(e=>e.typeId==="minecraft:zombie"||e.typeId==="minecraft:husk");
+            .filter(e=>e.typeId==="minecraft:zombie"||e.typeId==="minecraft:husk"||
+              e.typeId==="minecraft:spider"||e.typeId==="minecraft:cave_spider"||
+              e.typeId==="minecraft:ravager"||e.typeId==="minecraft:witch"||
+              e.typeId==="apoc:runner");
           if(threats.length>0) {
             n.infection=clamp(n.infection+1,0,100);
             if(n.infection===30||n.infection===70||n.infection===90) player.sendMessage("§c[ЗАРАЖЕНИЕ] §fРиск заражения повышается. Держись подальше от заражённых.");
