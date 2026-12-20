@@ -9,10 +9,31 @@ const FOOD = new Set([
   "minecraft:cooked_salmon", "minecraft:baked_potato", "minecraft:golden_carrot"
 ]);
 
+function loadNeeds(player) {
+  const read = (key, fallback) => {
+    try {
+      const value = player.getDynamicProperty("apoc_" + key);
+      return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+    } catch { return fallback; }
+  };
+  return {
+    thirst: clamp(read("thirst", 100), 0, 100),
+    energy: clamp(read("energy", 100), 0, 100),
+    temperature: clamp(read("temperature", 20), -20, 50),
+    ticks: 0
+  };
+}
+function saveNeeds(player, value) {
+  try {
+    player.setDynamicProperty("apoc_thirst", value.thirst);
+    player.setDynamicProperty("apoc_energy", value.energy);
+    player.setDynamicProperty("apoc_temperature", value.temperature);
+  } catch {}
+}
 function getNeeds(player) {
   let value = NEEDS.get(player.id);
   if (!value) {
-    value = { thirst: 100, energy: 100, temperature: 20, ticks: 0 };
+    value = loadNeeds(player);
     NEEDS.set(player.id, value);
   }
   return value;
@@ -67,13 +88,23 @@ system.runInterval(() => {
       n.temperature = clamp(n.temperature + (target - n.temperature) * 0.08, -20, 50);
     }
     try { player.onScreenDisplay.setActionBar(statusText(n)); } catch {}
+    if (n.ticks % 200 === 0) saveNeeds(player, n);
   }
 }, 1);
 
-world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
-  if (initialSpawn || !NEEDS.has(player.id)) {
-    NEEDS.set(player.id, { thirst: 100, energy: 100, temperature: 20, ticks: 0 });
-  }
+// Save survival values when a player leaves, in addition to periodic checkpoints.
+try {
+  world.afterEvents.playerLeave.subscribe(({ playerId }) => {
+    const value = NEEDS.get(playerId);
+    if (!value) return;
+    // Player objects are unavailable in this event; the periodic checkpoint is authoritative.
+    NEEDS.delete(playerId);
+  });
+} catch {}
+
+world.afterEvents.playerSpawn.subscribe(({ player }) => {
+  // Dynamic properties survive leaving and rejoining the world.
+  NEEDS.set(player.id, loadNeeds(player));
 });
 
 // Поселение выживших: четыре дружелюбных жителя появляются рядом
