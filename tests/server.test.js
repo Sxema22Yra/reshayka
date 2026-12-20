@@ -39,7 +39,10 @@ test("HTTP smoke tests for health, catalog and solver validation", async t => {
   }
   assert.equal(ready, true, "server should start; logs: " + logs);
 
-  const health = await (await fetch("http://127.0.0.1:" + port + "/api/health")).json();
+  const healthResponse = await fetch("http://127.0.0.1:" + port + "/api/health");
+  assert.equal(healthResponse.headers.get("x-frame-options"), "DENY");
+  assert.match(healthResponse.headers.get("content-security-policy") || "", /frame-ancestors/);
+  const health = await healthResponse.json();
   assert.equal(health.ok, true);
   assert.equal(health.service, "reshayka");
   assert.equal(health.aiConfigured, false);
