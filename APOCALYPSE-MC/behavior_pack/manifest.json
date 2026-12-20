@@ -7,12 +7,12 @@
     "version": [
       0,
       9,
-      4
+      5
     ],
     "min_engine_version": [
       1,
       21,
-      0
+      60
     ]
   },
   "modules": [
@@ -22,7 +22,7 @@
       "version": [
         0,
         9,
-        4
+        5
       ]
     },
     {
@@ -33,21 +33,21 @@
       "version": [
         0,
         9,
-        4
+        5
       ]
     }
   ],
   "dependencies": [
     {
       "module_name": "@minecraft/server",
-      "version": "2.0.0"
+      "version": "1.17.0"
     },
     {
       "uuid": "f6b1c2d3-4e5a-4789-8abc-123456789001",
       "version": [
         0,
         9,
-        4
+        5
       ]
     }
   ]
