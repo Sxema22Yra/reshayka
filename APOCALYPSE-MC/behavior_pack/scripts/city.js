@@ -296,6 +296,17 @@ function makeCity(dim,origin) {
   put(dim,sx+4,oy+1,sz+3,"minecraft:jukebox");         // radio console
   put(dim,sx+4,oy+1,sz+4,"minecraft:bell");            // guard alarm
   put(dim,sx+3,oy+1,sz+4,"minecraft:lantern");
+  // A compact communal farm gives the farmer a real harvest-and-replant work loop.
+  for(let dx=0;dx<7;dx++) for(let dz=0;dz<5;dz++) {
+    const px=sx+11+dx, pz=sz+1+dz;
+    put(dim,px,oy-1,pz,(dx===3&&dz===2)?"minecraft:water":"minecraft:farmland");
+    if(!(dx===3&&dz===2)) put(dim,px,oy,pz,"minecraft:wheat");
+  }
+  for(let dz=0;dz<5;dz++) {
+    put(dim,sx+10,oy,sz+1+dz,"minecraft:oak_fence");
+    put(dim,sx+18,oy,sz+1+dz,"minecraft:oak_fence");
+  }
+  put(dim,sx+14,oy+1,sz+5,"minecraft:composter");
   // Road barricades, lamp posts and abandoned vehicles represented by blocks.
   for(let k=0;k<10;k++) {
     const x=ox+10+k*9, z=oz+2;
@@ -741,7 +752,7 @@ function survivorScheduleTarget(role, night, patrolIndex, anchor) {
     apoc_supply:{x:x+5.5,y:y+1,z:z+2.5},
     apoc_mech:{x:x+5.5,y:y+1,z:z+5.5},
     apoc_scientist:{x:x+2.5,y:y+1,z:z+6.5},
-    apoc_farmer:{x:x+3.5,y:y+1,z:z+7.5},
+    apoc_farmer:{x:x+14.5,y:y+1,z:z+3.5},
     apoc_cook:{x:x+7.5,y:y+1,z:z+3.5}
   };
   if(role==="apoc_watch"||role==="apoc_scout") {
@@ -807,6 +818,28 @@ function runSurvivorSchedule(npc, role) {
   } catch {}
 }
 
+function tendFarmerPlot(npc) {
+  if(!spawnAnchor) return 0;
+  const x=Math.floor(spawnAnchor.x)+52+11;
+  const y=Math.floor(spawnAnchor.y);
+  const z=Math.floor(spawnAnchor.z)+10+1;
+  let harvested=0;
+  for(let dx=0;dx<7 && harvested<2;dx++) {
+    for(let dz=0;dz<5 && harvested<2;dz++) {
+      if(dx===3&&dz===2) continue;
+      try {
+        const block=npc.dimension.getBlock({x:x+dx,y,z:z+dz});
+        if(!block || block.typeId!=="minecraft:wheat") continue;
+        const growth=block.permutation.getState("growth");
+        if(growth!==7) continue;
+        block.setPermutation(BlockPermutation.resolve("minecraft:wheat",{growth:0}));
+        depositWorkerProduction(npc,"minecraft:wheat",1);
+        harvested++;
+      } catch {}
+    }
+  }
+  return harvested;
+}
 function tickSurvivorRoutines() {
   cityClock++;
   if(cityClock%20!==0) return;
@@ -818,6 +851,10 @@ function tickSurvivorRoutines() {
         const role=roleFor(npc);
         // Survivors follow a day/night timetable: work or patrol by day, return indoors at night.
         runSurvivorSchedule(npc,role);
+        if(role==="apoc_farmer" && cityClock%200===0) {
+          const harvested=tendFarmerPlot(npc);
+          if(harvested>0) p.sendMessage("§a[ФЕРМА] §fФермер собрал и пересадил урожай: "+harvested+" пшеницы отправлено на склад.");
+        }
         // Independent survivor work cycles: each role periodically contributes a useful resource.
         if(cityClock%1200===0 && role && workerProductionCycle.get(npc.id)!==cityClock) {
           workerProductionCycle.set(npc.id,cityClock);
