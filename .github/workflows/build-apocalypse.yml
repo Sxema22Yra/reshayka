@@ -30,6 +30,8 @@ jobs:
           bp = json.loads((packs[0] / "manifest.json").read_text(encoding="utf-8"))
           rp = json.loads((packs[1] / "manifest.json").read_text(encoding="utf-8"))
           assert bp["format_version"] == rp["format_version"] == 2
+          assert bp["header"]["min_engine_version"] >= [1, 21, 60]
+          assert next(d for d in bp["dependencies"] if d.get("module_name") == "@minecraft/server")["version"] == "1.17.0"
           assert bp["header"]["uuid"] and rp["header"]["uuid"]
           assert bp["dependencies"][1]["uuid"] == rp["header"]["uuid"]
           required = [
@@ -84,7 +86,10 @@ jobs:
           transport_js = (packs[0] / "scripts/transport.js").read_text(encoding="utf-8")
           construction_js = (packs[0] / "scripts/construction.js").read_text(encoding="utf-8")
           assert "apoc_vehicle_fuel" in transport_js and "iron_ingot" in transport_js
-          assert all(marker in construction_js for marker in ("buildModule", "shelter", "storage", "workshop", "farm"))
+          assert all(marker in construction_js for marker in ("buildModule", "shelter", "storage", "workshop", "farm", "REGISTRY_KEY", "registerModule"))
+          assert "BlockPermutation.resolve" in construction_js and "BlockPermutation.resolve" in city_js
+          assert "minecraft:red_bed" not in construction_js + city_js
+          assert "minecraft:white_bed" not in construction_js + city_js
           assert "Three connected satellite districts" in city_js and "Independent survivor work cycles" in city_js
           assert "depositWorkerProduction" in city_js and "minecraft:chest" in city_js
           print(f"JSON files: {len(json_files)} valid; packs, three custom infected, rideable truck service, modular construction, expanded districts, survivor work cycles, campaign, clothing insulation and loot persistence: OK")
