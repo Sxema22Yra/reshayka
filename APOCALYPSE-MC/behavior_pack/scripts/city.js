@@ -402,6 +402,7 @@ function populateCity(dim,origin) {
 }
 const dialogueCooldown = new Map();
 const questState = new Map();
+const workerProductionCycle = new Map();
 const ROLE_LINES = {
   apoc_med: {
     hello: "§aМедик: §fРад, что ты добрался. В больнице ещё могут быть полезные припасы.",
@@ -719,7 +720,8 @@ function tickSurvivorRoutines() {
         // Survivors follow a day/night timetable: work or patrol by day, return indoors at night.
         runSurvivorSchedule(npc,role);
         // Independent survivor work cycles: each role periodically contributes a useful resource.
-        if(cityClock%1200===0 && role) {
+        if(cityClock%1200===0 && role && workerProductionCycle.get(npc.id)!==cityClock) {
+          workerProductionCycle.set(npc.id,cityClock);
           const production={
             apoc_med:["minecraft:honey_bottle",1],
             apoc_supply:["minecraft:bread",2],
