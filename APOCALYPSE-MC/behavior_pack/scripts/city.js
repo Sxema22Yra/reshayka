@@ -242,9 +242,7 @@ world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
       player.sendMessage(lines.task);
       questState.set(key,1);
     } else if (state===1) {
-      player.sendMessage("§fЗадание активно. " + lines.task);
-    } else {
-      player.sendMessage(lines.done);
+      player.sendMessage("§fСначала выполни просьбу. Когда закончишь, вернись ко мне.");
     }
   } catch {}
 });
@@ -264,9 +262,10 @@ function nightPressure() {
         const angle=Math.random()*Math.PI*2;
         const distance=18+Math.random()*12;
         const pos={x:p.location.x+Math.cos(angle)*distance,y:p.location.y,z:p.location.z+Math.sin(angle)*distance};
-        const block=p.dimension.getBlock({x:Math.floor(pos.x),y:Math.floor(pos.y),z:Math.floor(pos.z)});
-        const above=p.dimension.getBlock({x:Math.floor(pos.x),y:Math.floor(pos.y)+1,z:Math.floor(pos.z)});
-        if(block&&above&&block.isAir&&above.isAir) continue;
+        const ground=p.dimension.getBlock({x:Math.floor(pos.x),y:Math.floor(pos.y)-1,z:Math.floor(pos.z)});
+        const feet=p.dimension.getBlock({x:Math.floor(pos.x),y:Math.floor(pos.y),z:Math.floor(pos.z)});
+        const head=p.dimension.getBlock({x:Math.floor(pos.x),y:Math.floor(pos.y)+1,z:Math.floor(pos.z)});
+        if(!ground||!feet||!head||ground.isAir||!feet.isAir||!head.isAir) continue;
         try {
           const zombie=p.dimension.spawnEntity(Math.random()<0.18?"minecraft:husk":"minecraft:zombie",pos);
           zombie.nameTag="§2Заражённый";
