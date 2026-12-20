@@ -117,6 +117,33 @@ function upperFloor(dim,x,y,z,kind,w,d) {
   }
 }
 
+function basement(dim,x,y,z,kind) {
+  // A compact underground service room with a climbable access shaft.
+  for (let ix=0;ix<5;ix++) for (let iz=0;iz<5;iz++) {
+    put(dim,x+ix,y-5,z+iz,"minecraft:stone_bricks");
+    for (let iy=1;iy<=4;iy++) {
+      const edge=ix===0||iz===0||ix===4||iz===4;
+      put(dim,x+ix,y-5+iy,z+iz,edge?"minecraft:deepslate_bricks":"minecraft:air");
+    }
+  }
+  // Vertical access shaft; scaffolding can be climbed in Bedrock.
+  for (let iy=1;iy<=4;iy++) put(dim,x+2,y-iy,z+2,"minecraft:scaffolding");
+  put(dim,x+1,y-4,z+1,"minecraft:lantern");
+  if(kind==="hospital"||kind==="laboratory") {
+    put(dim,x+1,y-4,z+3,"minecraft:brewing_stand");
+    put(dim,x+3,y-4,z+3,"minecraft:cauldron");
+    put(dim,x+3,y-4,z+1,"minecraft:chest");
+  } else if(kind==="station") {
+    put(dim,x+1,y-4,z+3,"minecraft:blast_furnace");
+    put(dim,x+3,y-4,z+3,"minecraft:anvil");
+    put(dim,x+3,y-4,z+1,"minecraft:barrel");
+  } else {
+    put(dim,x+1,y-4,z+3,"minecraft:barrel");
+    put(dim,x+3,y-4,z+3,"minecraft:chest");
+    put(dim,x+3,y-4,z+1,"minecraft:lantern");
+  }
+}
+
 const TYPES = [
   ["Жилой дом","apartment",7,7,5,B.wall],
   ["Больница","hospital",11,9,5,"minecraft:white_concrete"],
@@ -146,6 +173,9 @@ function makeCity(dim,origin) {
     shell(dim,x+5,oy,z+5,w,d,h,wall,B.floor,B.roof);
     interior(dim,x+5,oy,z+5,kind);
     if(h>=5) upperFloor(dim,x+5,oy,z+5,kind,w,d);
+    if(kind==="hospital"||kind==="office"&&name==="Лаборатория"||kind==="station"||kind==="warehouse") {
+      basement(dim,x+6,oy,z+6,kind);
+    }
     // Searchable supply cache in each building; contents are filled after block placement.
     put(dim,x+8,oy+1,z+8,"minecraft:chest");
     // Damaged facade, alley debris and street furniture.
