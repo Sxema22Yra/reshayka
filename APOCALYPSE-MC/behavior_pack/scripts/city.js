@@ -434,6 +434,28 @@ world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
       player.sendMessage("§aЗадание выполнено! §fНаграда получена.");
       return;
     }
+    const offers = {
+      apoc_med: { item:"minecraft:honey_bottle", amount:1, label:"медовый тоник" },
+      apoc_supply: { item:"minecraft:bread", amount:4, label:"4 буханки хлеба" },
+      apoc_mech: { item:"minecraft:coal", amount:5, label:"5 угля" },
+      apoc_watch: { item:"minecraft:arrow", amount:8, label:"8 стрел" },
+      apoc_scientist: { item:"minecraft:paper", amount:6, label:"6 листов бумаги" }
+    };
+    const offer=offers[role];
+    if(offer) {
+      const inventory=player.getComponent("minecraft:inventory")?.container;
+      if(inventory && countItem(inventory,"minecraft:emerald")>=1) {
+        if(removeItems(inventory,"minecraft:emerald",1)) {
+          const leftover=inventory.addItem(new ItemStack(offer.item,offer.amount));
+          if(leftover) { try { player.dimension.spawnItem(leftover,player.location); } catch {} }
+          player.sendMessage("§6[ОБМЕН] §fПолучено: "+offer.label+". Оплата: 1 изумруд.");
+          return;
+        }
+      }
+      player.sendMessage("§aТы уже помог этому выжившему. §fТеперь можно обменять 1 изумруд на припасы.");
+      player.sendMessage("§7Предложение: §f"+offer.label+".");
+      return;
+    }
     player.sendMessage("§aТы уже помог этому выжившему. §fСпасибо за помощь!");
   } catch {}
 });
