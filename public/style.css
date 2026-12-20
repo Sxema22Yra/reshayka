@@ -96,17 +96,13 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 
-/* Полноэкранный просмотр прикреплённых фотографий */
-.photo-card img{cursor:zoom-in}
-.photo-card img:focus-visible{outline:3px solid #76b9a3;outline-offset:3px}
-.photo-viewer{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:64px 18px 28px;background:rgba(9,16,29,.92);backdrop-filter:blur(10px)}
-.photo-viewer.open{display:flex}
-.photo-viewer-image{display:block;max-width:min(100%,1100px);max-height:calc(100vh - 125px);width:auto;height:auto;object-fit:contain;border-radius:12px;box-shadow:0 20px 70px rgba(0,0,0,.4);cursor:default}
+/* Полноэкранный просмотр через системный modal dialog */
+dialog.photo-viewer{position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:64px 18px 28px;border:0;background:rgba(9,16,29,.96);color:#fff;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+dialog.photo-viewer[open]{display:flex}
+dialog.photo-viewer::backdrop{background:rgba(9,16,29,.96)}
+.photo-viewer-image{display:block;max-width:min(100%,1100px);max-height:calc(100dvh - 125px);width:auto;height:auto;object-fit:contain;border-radius:12px;box-shadow:0 20px 70px rgba(0,0,0,.4)}
 .photo-viewer-close{position:absolute;top:18px;right:18px;width:44px;height:44px;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:30px;line-height:1;cursor:pointer}
 .photo-viewer-caption{color:#fff;font-size:14px;text-align:center}
-body.photo-viewer-open{overflow:hidden}
-
-/* Доступное открытие фото нажатием на всю карточку */
 .photo-card{cursor:zoom-in}
 .photo-card:focus-visible{outline:3px solid #76b9a3;outline-offset:3px}
 .photo-card .remove-photo{cursor:pointer}
