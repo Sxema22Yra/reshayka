@@ -255,6 +255,23 @@ function makeCity(dim,origin) {
   for(let i=0;i<70;i++) for(let j=0;j<70;j++) {
     if(i%22<4||j%22<4) put(dim,ox+190+i,oy-1,oz+190+j,(i%22===0||j%22===0)?B.sidewalk:B.road);
   }
+  // A continuous two-leg avenue links the original 5x5 core to the satellite quarter.
+  for(let x=140;x<=212;x++) for(let w=-2;w<=2;w++) {
+    const z=112+w;
+    put(dim,ox+x,oy-1,oz+z,Math.abs(w)===2?B.sidewalk:B.road);
+    if(w===0 && x%8===0) put(dim,ox+x,oy-1,oz+z,B.roadLine);
+  }
+  for(let z=112;z<=190;z++) for(let w=-2;w<=2;w++) {
+    const x=212+w;
+    put(dim,ox+x,oy-1,oz+z,Math.abs(w)===2?B.sidewalk:B.road);
+    if(w===0 && z%8===0) put(dim,ox+x,oy-1,oz+z,B.roadLine);
+  }
+  for(const [x,z] of [[156,112],[180,112],[204,112],[212,132],[212,156],[212,180]]) {
+    put(dim,ox+x,oy,oz+z,"minecraft:iron_bars");
+    put(dim,ox+x,oy+1,oz+z,"minecraft:iron_bars");
+    put(dim,ox+x,oy+3,oz+z,"minecraft:lantern");
+  }
+
   // A small market square connects the new residential, service and industrial blocks.
   for(let dx=0;dx<9;dx++) for(let dz=0;dz<9;dz++) put(dim,ox+221+dx,oy-1,oz+221+dz,"minecraft:polished_andesite");
   put(dim,ox+225,oy,oz+225,"minecraft:bell");
