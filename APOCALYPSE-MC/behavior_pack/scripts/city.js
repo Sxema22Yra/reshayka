@@ -81,6 +81,42 @@ function interior(dim,x,y,z,kind) {
     p(3,1,4,"minecraft:lantern");
   }
 }
+function upperFloor(dim,x,y,z,kind,w,d) {
+  // Tall buildings receive a second accessible storey with a distinct room layout.
+  for (let ix=1;ix<w-1;ix++) for (let iz=1;iz<d-1;iz++) put(dim,x+ix,y+3,z+iz,"minecraft:oak_planks");
+  for (let ix=2;ix<w-2;ix++) put(dim,x+ix,y+4,z+Math.floor(d/2),"minecraft:dark_oak_planks");
+  // Stair run and landing.
+  put(dim,x+1,y+1,z+d-2,"minecraft:oak_stairs");
+  put(dim,x+1,y+2,z+d-3,"minecraft:oak_stairs");
+  put(dim,x+1,y+3,z+d-4,"minecraft:oak_stairs");
+  put(dim,x+2,y+4,z+d-4,"minecraft:lantern");
+  if(kind==="hospital") {
+    put(dim,x+2,y+4,z+2,"minecraft:white_bed");
+    put(dim,x+4,y+4,z+2,"minecraft:white_bed");
+    put(dim,x+2,y+4,z+4,"minecraft:cauldron");
+    put(dim,x+4,y+4,z+4,"minecraft:brewing_stand");
+  } else if(kind==="apartment") {
+    put(dim,x+2,y+4,z+2,"minecraft:bed");
+    put(dim,x+4,y+4,z+2,"minecraft:bookshelf");
+    put(dim,x+2,y+4,z+4,"minecraft:crafting_table");
+    put(dim,x+4,y+4,z+4,"minecraft:barrel");
+  } else if(kind==="office"||kind==="school") {
+    put(dim,x+2,y+4,z+2,"minecraft:lectern");
+    put(dim,x+4,y+4,z+2,"minecraft:bookshelf");
+    put(dim,x+2,y+4,z+4,"minecraft:chest");
+    put(dim,x+4,y+4,z+4,"minecraft:cartography_table");
+  } else {
+    put(dim,x+2,y+4,z+2,"minecraft:barrel");
+    put(dim,x+4,y+4,z+2,"minecraft:chest");
+    put(dim,x+3,y+4,z+4,"minecraft:lantern");
+  }
+  // Damaged rooms make exploration less uniform.
+  if((Math.floor(x)+Math.floor(z))%2===0) {
+    put(dim,x+w-2,y+4,z+2,"minecraft:cobweb");
+    put(dim,x+w-2,y+4,z+3,"minecraft:gravel");
+  }
+}
+
 const TYPES = [
   ["Жилой дом","apartment",7,7,5,B.wall],
   ["Больница","hospital",11,9,5,"minecraft:white_concrete"],
@@ -109,6 +145,7 @@ function makeCity(dim,origin) {
     const [name,kind,w,d,h,wall]=spec;
     shell(dim,x+5,oy,z+5,w,d,h,wall,B.floor,B.roof);
     interior(dim,x+5,oy,z+5,kind);
+    if(h>=5) upperFloor(dim,x+5,oy,z+5,kind,w,d);
     // Searchable supply cache in each building; contents are filled after block placement.
     put(dim,x+8,oy+1,z+8,"minecraft:chest");
     // Damaged facade, alley debris and street furniture.
