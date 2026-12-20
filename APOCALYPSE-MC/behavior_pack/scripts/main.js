@@ -74,3 +74,44 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
     NEEDS.set(player.id, { thirst: 100, energy: 100, temperature: 20, ticks: 0 });
   }
 });
+
+// Поселение выживших: четыре дружелюбных жителя появляются рядом
+// с первой точкой появления игрока. Это NPC на базе жителей Minecraft;
+// индивидуальные диалоги и торговые меню пока не реализованы.
+const SETTLERS = [
+  { tag: "apoc_guard", name: "§6Сторож поселения", dx: 3, dz: 2 },
+  { tag: "apoc_trader", name: "§eТорговец", dx: -3, dz: 2 },
+  { tag: "apoc_medic", name: "§aМедик", dx: 3, dz: -3 },
+  { tag: "apoc_mechanic", name: "§bМеханик", dx: -3, dz: -3 }
+];
+
+function ensureSettlers(player) {
+  const dimension = player.dimension;
+  const origin = player.location;
+  for (const settler of SETTLERS) {
+    let exists = false;
+    try {
+      exists = dimension.getEntities({ tags: [settler.tag], maxDistance: 48, location: origin }).length > 0;
+    } catch {}
+    if (exists) continue;
+    try {
+      const npc = dimension.spawnEntity("minecraft:villager_v2", {
+        x: Math.floor(origin.x) + settler.dx + 0.5,
+        y: Math.floor(origin.y),
+        z: Math.floor(origin.z) + settler.dz + 0.5
+      });
+      npc.nameTag = settler.name;
+      npc.nameTagVisible = true;
+      npc.addTag(settler.tag);
+      npc.addTag("apocalypse_settler");
+    } catch (error) {
+      try { player.onScreenDisplay.setActionBar("§cНе удалось создать NPC поселения: проверьте поддержку сущностей."); } catch {}
+    }
+  }
+}
+
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (!initialSpawn) return;
+  system.runTimeout(() => ensureSettlers(player), 40);
+});
+
