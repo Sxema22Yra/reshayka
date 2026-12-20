@@ -200,7 +200,7 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
   const messageContent = [{ type: "text", text: prompt }, ...content];
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 35_000);
+  const timeout = setTimeout(() => controller.abort(), 90_000);
   try {
     const model = process.env.CLOUDFLARE_MODEL || "@cf/qwen/qwen3.8-27b";
     const endpoint = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID) + "/ai/v1/chat/completions";
@@ -235,8 +235,9 @@ app.post("/api/solve", solveLimiter, async (req, res) => {
       note: "Решение создано ИИ и не прошло независимую проверку учителем."
     });
   } catch (error) {
+    console.error("Cloudflare Workers AI request failed:", error.name || "unknown");
     return res.status(502).json({
-      error: error.name === "AbortError" ? "Cloudflare Workers AI не ответил за 35 секунд. Попробуй ещё раз." : "Не удалось связаться с сервисом ИИ."
+      error: error.name === "AbortError" ? "Cloudflare Workers AI не ответил за 90 секунд. Попробуй ещё раз." : "Не удалось связаться с сервисом ИИ."
     });
   } finally {
     clearTimeout(timeout);
