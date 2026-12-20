@@ -17,3 +17,5 @@
 .verified-answer>b{font-size:10px;color:var(--mint)}
 .verified-answer>p,.verified-answer details p{font-size:11px;color:#dce8f6;white-space:pre-wrap}
 .verified-answer summary{font-size:10px;color:var(--blue);cursor:pointer;font-weight:800}
+
+.solution.error{border-color:#d95b7080}
