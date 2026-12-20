@@ -537,22 +537,23 @@ function nightPressure() {
   if (!isNight() || cityClock%1200!==0) return;
   for (const p of world.getAllPlayers()) {
     try {
-      const nearby = p.dimension.getEntities({tags:[INFECTED_MARK+"_0"],location:p.location,maxDistance:150});
-      if (nearby.length===0) {
-        const angle=Math.random()*Math.PI*2;
-        const distance=18+Math.random()*12;
-        const pos={x:p.location.x+Math.cos(angle)*distance,y:p.location.y,z:p.location.z+Math.sin(angle)*distance};
-        const ground=p.dimension.getBlock({x:Math.floor(pos.x),y:Math.floor(pos.y)-1,z:Math.floor(pos.z)});
-        const feet=p.dimension.getBlock({x:Math.floor(pos.x),y:Math.floor(pos.y),z:Math.floor(pos.z)});
-        const head=p.dimension.getBlock({x:Math.floor(pos.x),y:Math.floor(pos.y)+1,z:Math.floor(pos.z)});
-        if(!ground||!feet||!head||ground.isAir||!feet.isAir||!head.isAir) continue;
-        try {
-          const zombie=p.dimension.spawnEntity(Math.random()<0.18?"minecraft:husk":"minecraft:zombie",pos);
-          zombie.nameTag="§2Заражённый";
-          zombie.addTag(INFECTED_MARK+"_night");
-          p.sendMessage("§c[ОПАСНОСТЬ] §fС наступлением ночи заражённые стали активнее.");
-        } catch {}
-      }
+      // Keep a strict local cap so night events cannot accumulate endless mobs.
+      const hostileTypes=new Set(["minecraft:zombie","minecraft:husk","minecraft:spider",
+        "minecraft:cave_spider","minecraft:ravager","minecraft:witch","apoc:runner"]);
+      const nearby=p.dimension.getEntities({location:p.location,maxDistance:48})
+        .filter(e=>hostileTypes.has(e.typeId));
+      if(nearby.length>=6) continue;
+      const angle=Math.random()*Math.PI*2;
+      const distance=20+Math.random()*10;
+      const pos={x:p.location.x+Math.cos(angle)*distance,y:p.location.y,z:p.location.z+Math.sin(angle)*distance};
+      const ground=p.dimension.getBlock({x:Math.floor(pos.x),y:Math.floor(pos.y)-1,z:Math.floor(pos.z)});
+      const feet=p.dimension.getBlock({x:Math.floor(pos.x),y:Math.floor(pos.y),z:Math.floor(pos.z)});
+      const head=p.dimension.getBlock({x:Math.floor(pos.x),y:Math.floor(pos.y)+1,z:Math.floor(pos.z)});
+      if(!ground||!feet||!head||ground.isAir||!feet.isAir||!head.isAir) continue;
+      const zombie=p.dimension.spawnEntity(Math.random()<0.18?"minecraft:husk":"minecraft:zombie",pos);
+      zombie.nameTag="§2Заражённый";
+      zombie.addTag(INFECTED_MARK+"_night");
+      p.sendMessage("§c[ОПАСНОСТЬ] §fС наступлением ночи заражённые стали активнее.");
     } catch {}
   }
 }
