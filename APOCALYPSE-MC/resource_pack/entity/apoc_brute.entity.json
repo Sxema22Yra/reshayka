@@ -1,0 +1,33 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "apoc:brute",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/apoc_runner"
+      },
+      "geometry": {
+        "default": "geometry.apoc_brute"
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ],
+      "spawn_egg": {
+        "base_color": "#51463d",
+        "overlay_color": "#241f1c"
+      },
+      "animations": {
+        "walk": "animation.apoc_runner.walk",
+        "movement_controller": "controller.animation.apoc_runner"
+      },
+      "scripts": {
+        "animate": [
+          "movement_controller"
+        ]
+      }
+    }
+  }
+}
