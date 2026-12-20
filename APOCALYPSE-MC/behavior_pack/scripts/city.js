@@ -403,6 +403,40 @@ function populateCity(dim,origin) {
 const dialogueCooldown = new Map();
 const questState = new Map();
 const workerProductionCycle = new Map();
+
+function depositWorkerProduction(npc, item, amount) {
+  // Try to place the worker's output into a nearby chest or barrel.
+  const origin = npc.location;
+  for (let radius = 1; radius <= 7; radius++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      for (let dz = -radius; dz <= radius; dz++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue;
+        for (let dy = -1; dy <= 2; dy++) {
+          try {
+            const block = npc.dimension.getBlock({
+              x: Math.floor(origin.x) + dx,
+              y: Math.floor(origin.y) + dy,
+              z: Math.floor(origin.z) + dz
+            });
+            if (!block || (block.typeId !== "minecraft:chest" && block.typeId !== "minecraft:barrel")) continue;
+            const container = block.getComponent("minecraft:inventory")?.container;
+            if (!container) continue;
+            const leftover = container.addItem(new ItemStack(item, amount));
+            if (leftover) npc.dimension.spawnItem(leftover, {
+              x: origin.x + 0.5, y: origin.y + 0.2, z: origin.z + 0.5
+            });
+            return "склад";
+          } catch {}
+        }
+      }
+    }
+  }
+  // If no container is reachable, leave the supplies beside the worker rather than losing them.
+  npc.dimension.spawnItem(new ItemStack(item, amount), {
+    x: origin.x + 0.5, y: origin.y + 0.2, z: origin.z + 0.5
+  });
+  return "рядом с NPC";
+}
 const ROLE_LINES = {
   apoc_med: {
     hello: "§aМедик: §fРад, что ты добрался. В больнице ещё могут быть полезные припасы.",
@@ -639,7 +673,8 @@ function ensureShelterFacilities(dim,anchor) {
   const x=Math.floor(anchor.x)+52, y=Math.floor(anchor.y), z=Math.floor(anchor.z)+10;
   const facilities=[
     [2,2,3,"minecraft:brewing_stand"],
-    [6,2,2,"minecraft:barrel"],
+    [6,2,2,"minecraft:chest"],
+    [6,2,3,"minecraft:barrel"],
     [6,2,5,"minecraft:smithing_table"],
     [2,2,5,"minecraft:lectern"],
     [4,2,3,"minecraft:jukebox"],
@@ -734,10 +769,8 @@ function tickSurvivorRoutines() {
           if(production) {
             try {
               const [item,amount]=production;
-              npc.dimension.spawnItem(new ItemStack(item,amount),{
-                x:npc.location.x+0.5,y:npc.location.y+0.2,z:npc.location.z+0.5
-              });
-              if(cityClock%2400===0) p.sendMessage("§a[ПОСЕЛЕНИЕ] §f"+npc.nameTag+" подготовил припасы: "+amount+" × "+item.replace("minecraft:","")+".");
+              const destination=depositWorkerProduction(npc,item,amount);
+              if(cityClock%2400===0) p.sendMessage("§a[ПОСЕЛЕНИЕ] §f"+npc.nameTag+" подготовил припасы: "+amount+" × "+item.replace("minecraft:","")+". Сложено: "+destination+".");
             } catch {}
           }
         }
