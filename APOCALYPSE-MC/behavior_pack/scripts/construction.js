@@ -1,6 +1,30 @@
 import { world, BlockPermutation } from "@minecraft/server";
 
 const MARKER_TAG = "apoc_shelter_module";
+const REGISTRY_KEY = "apoc_construction_registry_v1";
+
+function readRegistry() {
+  try {
+    const raw = world.getDynamicProperty(REGISTRY_KEY);
+    const parsed = typeof raw === "string" ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter(v => v && typeof v.x === "number" && typeof v.z === "number") : [];
+  } catch { return []; }
+}
+function saveRegistry(entries) {
+  try { world.setDynamicProperty(REGISTRY_KEY, JSON.stringify(entries.slice(-500))); } catch {}
+}
+function registryHasNearby(dimensionId, center) {
+  return readRegistry().some(entry => {
+    if (entry.dimension !== dimensionId) return false;
+    const dx = entry.x - center.x, dz = entry.z - center.z;
+    return dx * dx + dz * dz < 64;
+  });
+}
+function registerModule(dimensionId, center, type) {
+  const entries = readRegistry();
+  entries.push({ dimension: dimensionId, x: center.x, y: center.y, z: center.z, type });
+  saveRegistry(entries);
+}
 const MODULES = {
   "minecraft:compass": {
     key: "shelter",
@@ -165,7 +189,7 @@ world.afterEvents.itemUseOn.subscribe(({ source, itemStack, block }) => {
       z: Math.floor(block.location.z)
     };
     const center = { x: base.x + 3.5, y: base.y + 2, z: base.z + 3.5 };
-    if (markerNearby(source.dimension, center)) {
+    if (registryHasNearby(source.dimension.id, center) || markerNearby(source.dimension, center)) {
       source.sendMessage("§e[СТРОИТЕЛЬСТВО] §fЗдесь уже есть модуль. Отойди минимум на 8 блоков.");
       return;
     }
@@ -179,8 +203,13 @@ world.afterEvents.itemUseOn.subscribe(({ source, itemStack, block }) => {
       source.sendMessage("§7Ресурсы: " + module.cost.map(([id, n]) => n + " × " + id.replace("minecraft:", "")).join(", "));
       return;
     }
-    if (!consumeCost(inv, module.cost)) return;
+    // Build first; only charge materials after all block placements succeed.
     buildModule(source, base, module.key);
+    if (!consumeCost(inv, module.cost)) {
+      source.sendMessage("§c[СТРОИТЕЛЬСТВО] §fНе удалось списать материалы. Проверь инвентарь.");
+      return;
+    }
+    registerModule(source.dimension.id, center, module.key);
   } catch {
     source.sendMessage("§c[СТРОИТЕЛЬСТВО] §fНе удалось построить модуль. Проверь свободное место и высоту.");
   }
