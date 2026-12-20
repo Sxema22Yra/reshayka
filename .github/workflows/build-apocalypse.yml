@@ -101,6 +101,8 @@ jobs:
           assert "apocalypse_settler" in main_js and "settlerTradeCooldown" in main_js
           assert all(tag in main_js for tag in ("apoc_guard", "apoc_trader", "apoc_medic", "apoc_mechanic"))
           assert "Persist completion only after all starter structures" in main_js
+          assert "BlockPermutation.resolve(\\"minecraft:bed\\"" in main_js
+          assert 'putBlock(dim,x+3,y+1,z+3,"minecraft:bed")' not in main_js
           assert "Не удалось проверить инвентарь" in city_js
           animations = json.loads((packs[1] / "animations/apoc_runner.animation.json").read_text(encoding="utf-8"))["animations"]
           assert "animation.apoc_runner.walk" in animations
