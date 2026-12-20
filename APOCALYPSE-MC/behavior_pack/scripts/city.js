@@ -1,0 +1,231 @@
+import { world, system } from "@minecraft/server";
+
+// APOCALYPSE CITY SIMULATION
+// A modular ruined city with districts, interiors, infected and survivor routines.
+// Generation is throttled to avoid placing thousands of blocks in one tick.
+
+const CITY_MARK = "apoc_city_generated_v1";
+const INFECTED_MARK = "apoc_city_infected";
+const SURVIVOR_MARK = "apoc_city_survivor";
+const jobs = [];
+const residents = new Map();
+let generationStarted = false;
+let generated = false;
+let spawnAnchor = null;
+let cityDimension = null;
+let cityClock = 0;
+
+const B = {
+  road: "minecraft:gray_concrete",
+  roadLine: "minecraft:yellow_concrete",
+  sidewalk: "minecraft:stone_bricks",
+  wall: "minecraft:bricks",
+  wall2: "minecraft:stone_bricks",
+  floor: "minecraft:polished_andesite",
+  glass: "minecraft:glass_pane",
+  roof: "minecraft:deepslate_tiles",
+  rubble: "minecraft:cobblestone",
+  wood: "minecraft:spruce_planks",
+  light: "minecraft:lantern",
+  air: "minecraft:air"
+};
+
+function put(dim,x,y,z,type) { jobs.push({dim,x:Math.floor(x),y:Math.floor(y),z:Math.floor(z),type}); }
+function shell(dim,x,y,z,w,d,h,wall,floor,roof) {
+  for(let ix=0;ix<w;ix++) for(let iz=0;iz<d;iz++) {
+    put(dim,x+ix,y,z+iz,floor);
+    put(dim,x+ix,y+h+1,z+iz,roof);
+    for(let iy=1;iy<=h;iy++) {
+      const edge=ix===0||iz===0||ix===w-1||iz===d-1;
+      if(edge) put(dim,x+ix,y+iy,z+iz,wall);
+    }
+  }
+  // Doorway and windows
+  for(let iy=1;iy<=2;iy++) put(dim,x+Math.floor(w/2),y+iy,z,B.air);
+  for(let iy=2;iy<=3;iy++) {
+    put(dim,x+1,y+iy,z+Math.floor(d/2),B.glass);
+    put(dim,x+w-2,y+iy,z+Math.floor(d/2),B.glass);
+  }
+}
+function interior(dim,x,y,z,kind) {
+  const p=(dx,dy,dz,t)=>put(dim,x+dx,y+dy,z+dz,t);
+  if(kind==="apartment") {
+    p(2,1,2,"minecraft:bed"); p(4,1,2,"minecraft:chest");
+    p(2,1,4,"minecraft:furnace"); p(4,1,4,"minecraft:bookshelf");
+    p(1,1,5,"minecraft:flower_pot");
+  } else if(kind==="hospital") {
+    p(2,1,2,"minecraft:white_bed"); p(4,1,2,"minecraft:white_bed");
+    p(2,1,4,"minecraft:brewing_stand"); p(4,1,4,"minecraft:cauldron");
+    p(3,1,5,"minecraft:lectern");
+  } else if(kind==="shop") {
+    p(2,1,2,"minecraft:barrel"); p(4,1,2,"minecraft:barrel");
+    p(2,1,4,"minecraft:bookshelf"); p(4,1,4,"minecraft:chest");
+    p(3,1,5,"minecraft:smoker");
+  } else if(kind==="school") {
+    p(2,1,2,"minecraft:lectern"); p(4,1,2,"minecraft:bookshelf");
+    p(2,1,4,"minecraft:oak_stairs"); p(4,1,4,"minecraft:oak_stairs");
+    p(3,1,5,"minecraft:chalkboard");
+  } else if(kind==="station") {
+    p(2,1,2,"minecraft:blast_furnace"); p(4,1,2,"minecraft:barrel");
+    p(2,1,4,"minecraft:anvil"); p(4,1,4,"minecraft:crafting_table");
+  } else if(kind==="office") {
+    p(2,1,2,"minecraft:bookshelf"); p(4,1,2,"minecraft:lectern");
+    p(2,1,4,"minecraft:chest"); p(4,1,4,"minecraft:cartography_table");
+  } else if(kind==="garage") {
+    p(2,1,2,"minecraft:cauldron"); p(4,1,2,"minecraft:barrel");
+    p(3,1,4,"minecraft:anvil");
+  } else {
+    p(2,1,2,"minecraft:barrel"); p(4,1,2,"minecraft:chest");
+    p(3,1,4,"minecraft:lantern");
+  }
+}
+const TYPES = [
+  ["Жилой дом","apartment",7,7,5,B.wall],
+  ["Больница","hospital",11,9,5,"minecraft:white_concrete"],
+  ["Супермаркет","shop",11,9,4,"minecraft:light_gray_concrete"],
+  ["Школа","school",11,9,5,"minecraft:bricks"],
+  ["Полицейский участок","office",9,9,4,"minecraft:gray_concrete"],
+  ["Гараж","garage",9,7,4,"minecraft:iron_block"],
+  ["Офисный центр","office",11,9,7,"minecraft:gray_concrete"],
+  ["Склад","warehouse",11,9,4,"minecraft:oak_planks"],
+  ["Метро: вход","station",7,7,4,"minecraft:deepslate_bricks"],
+  ["Аптека","shop",7,7,4,"minecraft:white_concrete"],
+  ["Мастерская","station",9,7,4,"minecraft:copper_block"],
+  ["Кафе","shop",7,7,4,"minecraft:terracotta"],
+  ["Многоквартирный дом","apartment",11,9,7,"minecraft:stone_bricks"],
+  ["Лаборатория","office",11,9,5,"minecraft:quartz_block"],
+  ["Пожарная часть","garage",9,9,4,"minecraft:red_concrete"],
+  ["Библиотека","school",9,9,5,"minecraft:oak_planks"]
+];
+
+function makeCity(dim,origin) {
+  const ox=Math.floor(origin.x)-48, oy=Math.floor(origin.y), oz=Math.floor(origin.z)-48;
+  // 4 x 4 urban blocks with broad roads and sidewalks.
+  for(let bx=0;bx<4;bx++) for(let bz=0;bz<4;bz++) {
+    const x=ox+bx*28, z=oz+bz*28;
+    const spec=TYPES[bx*4+bz];
+    const [name,kind,w,d,h,wall]=spec;
+    shell(dim,x+5,oy,z+5,w,d,h,wall,B.floor,B.roof);
+    interior(dim,x+5,oy,z+5,kind);
+    // Damaged facade, alley debris and street furniture.
+    put(dim,x+5,oy+1,z+3,"minecraft:cracked_stone_bricks");
+    put(dim,x+1,oy+1,z+14,"minecraft:dead_bush");
+    put(dim,x+2,oy+1,z+14,"minecraft:gravel");
+    put(dim,x+19,oy+1,z+4,"minecraft:lantern");
+    put(dim,x+20,oy+1,z+4,"minecraft:barrel");
+    // Ruined upper-floor opening on selected buildings.
+    if((bx+bz)%2===0) {
+      put(dim,x+8,oy+3,z+5,B.air);
+      put(dim,x+8,oy+4,z+5,B.air);
+    }
+  }
+  // Streets and sidewalks between blocks.
+  for(let i=0;i<113;i++) for(let j=0;j<113;j++) {
+    const roadX=(i%28)<5, roadZ=(j%28)<5;
+    if(roadX||roadZ) {
+      const edge=(i%28===0||j%28===0);
+      put(dim,ox+i,oy-1,oz+j,edge?B.sidewalk:B.road);
+      if((i%28===2)&&(j%28===2)) put(dim,ox+i,oy,oz+j,B.roadLine);
+    }
+  }
+  // Park, barricades and a small survivor safehouse at the edge.
+  for(let x=0;x<12;x++) for(let z=0;z<12;z++) put(dim,ox+100+x,oy-1,oz+42+z,"minecraft:grass_block");
+  put(dim,ox+102,oy,oz+44,"minecraft:oak_log");
+  put(dim,ox+108,oy,oz+49,"minecraft:oak_log");
+  shell(dim,ox+100,oy,oz+58,9,8,4,"minecraft:mossy_stone_bricks","minecraft:spruce_planks","minecraft:dark_oak_planks");
+  interior(dim,ox+100,oy,oz+58,"apartment");
+  // Road barricades, lamp posts and abandoned vehicles represented by blocks.
+  for(let k=0;k<10;k++) {
+    const x=ox+10+k*9, z=oz+2;
+    put(dim,x,oy, z,"minecraft:iron_bars");
+    put(dim,x,oy+1,z,"minecraft:iron_bars");
+    put(dim,x+2,oy,z+1,"minecraft:yellow_concrete");
+  }
+  generated=true;
+  for(const p of world.getAllPlayers()) {
+    try { p.sendMessage("§2[APOCALYPSE] §fГород сгенерирован: 16 зданий, улицы, кварталы и убежище."); } catch {}
+  }
+}
+function spawnIfMissing(dim,id,pos,tag,name) {
+  try {
+    if(dim.getEntities({tags:[tag],location:pos,maxDistance:160}).length) return;
+    const e=dim.spawnEntity(id,pos);
+    e.addTag(tag);
+    if(name) { e.nameTag=name; e.nameTagVisible=true; }
+  } catch {}
+}
+function populateCity(dim,origin) {
+  const x=Math.floor(origin.x)-48, y=Math.floor(origin.y), z=Math.floor(origin.z)-48;
+  // Hostile infected populate streets and building entrances.
+  const infectedSpots=[
+    [9,0,12],[18,0,38],[42,0,10],[66,0,36],[91,0,20],[15,0,70],
+    [44,0,82],[75,0,75],[98,0,94],[54,0,52],[30,0,98],[86,0,48]
+  ];
+  for(let i=0;i<infectedSpots.length;i++) {
+    const [dx,dy,dz]=infectedSpots[i];
+    spawnIfMissing(dim,i%4===0?"minecraft:husk":"minecraft:zombie",
+      {x:x+dx+0.5,y:y+dy,z:z+dz+0.5},INFECTED_MARK+"_"+i,"§2Заражённый");
+  }
+  // Survivors are kept at the safehouse and use vanilla villager AI for wandering.
+  const survivors=[
+    ["§aМедик","apoc_med"],["§eСнабженец","apoc_supply"],
+    ["§bМеханик","apoc_mech"],["§6Сторож","apoc_watch"],
+    ["§dУчёный","apoc_scientist"]
+  ];
+  for(let i=0;i<survivors.length;i++) {
+    const [name,tag]=survivors[i];
+    spawnIfMissing(dim,"minecraft:villager_v2",
+      {x:x+102+(i%3)*2+0.5,y:y,z:z+61+Math.floor(i/3)*2+0.5},
+      SURVIVOR_MARK+"_"+tag,name);
+  }
+  // A few infected groups at the hospital, metro and laboratory.
+  const hotspots=[[34,0,12],[62,0,40],[90,0,90]];
+  for(let i=0;i<hotspots.length;i++) {
+    for(let n=0;n<3;n++) {
+      const [dx,dy,dz]=hotspots[i];
+      spawnIfMissing(dim,"minecraft:zombie",
+        {x:x+dx+n*1.5+0.5,y:y+dy,z:z+dz+0.5},
+        "apoc_horde_"+i+"_"+n,"§2Заражённый");
+    }
+  }
+}
+function tickSurvivorRoutines() {
+  cityClock++;
+  if(cityClock%200!==0) return;
+  for(const p of world.getAllPlayers()) {
+    try {
+      const survivors=p.dimension.getEntities({tags:[SURVIVOR_MARK],location:p.location,maxDistance:180});
+      for(const npc of survivors) {
+        // Villager's own AI handles movement, shelter-seeking and daily village behavior.
+        // Periodic role callouts make the settlement feel inhabited without constant chat spam.
+        if(Math.random()<0.12) {
+          const lines=[
+            "§aЖитель: §fНужно проверить запасы в убежище.",
+            "§eСнабженец: §fСегодня на улицах слишком много заражённых.",
+            "§bМеханик: §fГенератору скоро понадобится обслуживание.",
+            "§6Сторож: §fНе уходите далеко от безопасной зоны.",
+            "§dУчёный: §fВ лаборатории могли остаться важные записи."
+          ];
+          p.sendMessage(lines[Math.floor(Math.random()*lines.length)]);
+        }
+      }
+    } catch {}
+  }
+}
+world.afterEvents.playerSpawn.subscribe(({player,initialSpawn})=>{
+  if(!initialSpawn||generationStarted) return;
+  generationStarted=true;
+  cityDimension=player.dimension;
+  spawnAnchor={x:Math.floor(player.location.x),y:Math.floor(player.location.y),z:Math.floor(player.location.z)};
+  system.runTimeout(()=>makeCity(cityDimension,spawnAnchor),80);
+  system.runTimeout(()=>populateCity(cityDimension,spawnAnchor),240);
+});
+system.runInterval(()=>{
+  let placed=0;
+  while(jobs.length&&placed<180) {
+    const b=jobs.shift();
+    try { const block=b.dim.getBlock({x:b.x,y:b.y,z:b.z}); if(block) block.setType(b.type); } catch {}
+    placed++;
+  }
+  tickSurvivorRoutines();
+},1);
