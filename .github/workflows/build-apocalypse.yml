@@ -114,7 +114,7 @@ jobs:
           crawler_client = json.loads((packs[1] / "entity/apoc_crawler.entity.json").read_text(encoding="utf-8"))["minecraft:client_entity"]["description"]["animations"]
           assert brute_client["walk"] == "animation.apoc_brute.walk"
           assert crawler_client["walk"] == "animation.apoc_crawler.walk"
-          assert bp["header"]["version"] == rp["header"]["version"] == [0, 9, 6]
+          assert bp["header"]["version"] == rp["header"]["version"] == [0, 9, 7]
           print(f"JSON files: {len(json_files)} valid; packs, unique infected walk animations, truck, rollback-safe construction, starter settler services, survivor routines, campaign and persistence checks: OK")
           PY
 
