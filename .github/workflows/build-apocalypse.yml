@@ -36,9 +36,17 @@ jobs:
               packs[0] / "scripts/main.js",
               packs[0] / "scripts/city.js",
               packs[0] / "entities/runner.json",
+              packs[0] / "entities/brute.json",
+              packs[0] / "entities/crawler.json",
               packs[1] / "entity/apoc_runner.entity.json",
+              packs[1] / "entity/apoc_brute.entity.json",
+              packs[1] / "entity/apoc_crawler.entity.json",
               packs[1] / "models/entity/apoc_runner.geo.json",
+              packs[1] / "models/entity/apoc_brute.geo.json",
+              packs[1] / "models/entity/apoc_crawler.geo.json",
               packs[1] / "textures/entity/apoc_runner.png",
+              packs[1] / "animations/apoc_runner.animation.json",
+              packs[1] / "animation_controllers/apoc_runner.animation_controllers.json",
           ]
           missing = [str(p) for p in required if not p.is_file()]
           assert not missing, f"Missing required addon files: {missing}"
@@ -46,8 +54,19 @@ jobs:
               json.loads(p.read_text(encoding="utf-8")).get("minecraft:entity", {}).get("description", {}).get("identifier")
               for p in (packs[0] / "entities").glob("*.json")
           }
+          client_ids = {
+              json.loads(p.read_text(encoding="utf-8")).get("minecraft:client_entity", {}).get("description", {}).get("identifier")
+              for p in (packs[1] / "entity").glob("*.json")
+          }
+          geometry_ids = {
+              geometry.get("description", {}).get("identifier")
+              for p in (packs[1] / "models/entity").glob("*.json")
+              for geometry in json.loads(p.read_text(encoding="utf-8")).get("minecraft:geometry", [])
+          }
           assert {"apoc:runner", "apoc:brute", "apoc:crawler"} <= identifiers
-          print(f"JSON files: {len(json_files)} valid; pack links, three infected entities and required files: OK")
+          assert {"apoc:runner", "apoc:brute", "apoc:crawler"} <= client_ids
+          assert {"geometry.apoc_runner", "geometry.apoc_brute", "geometry.apoc_crawler"} <= geometry_ids
+          print(f"JSON files: {len(json_files)} valid; pack links, three client entities, three geometries and required files: OK")
           PY
 
       - name: Validate JavaScript syntax
