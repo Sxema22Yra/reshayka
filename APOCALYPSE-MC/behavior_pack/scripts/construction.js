@@ -83,12 +83,10 @@ function buildShell(dim, base, wall = "minecraft:spruce_planks") {
   }
   for (let dy = 2; dy <= 4; dy++) {
     for (let i = 0; i < 7; i++) {
-      if (!(i === 3 && dy <= 3)) {
-        put(i, dy, 0, wall);
-        put(i, dy, 6, wall);
-        put(0, dy, i, wall);
-        put(6, dy, i, wall);
-      }
+      if (!(i === 3 && dy <= 3)) put(i, dy, 0, wall);
+      put(i, dy, 6, wall);
+      put(0, dy, i, wall);
+      put(6, dy, i, wall);
     }
   }
   put(0, 3, 3, "minecraft:glass");
@@ -131,7 +129,7 @@ function buildModule(player, base, type) {
         if (crop) crop.setType("minecraft:wheat");
       }
     }
-    put(3, 2, 5, "minecraft:water");
+    put(3, 1, 5, "minecraft:water");
   }
   try {
     const marker = dim.spawnEntity("minecraft:armor_stand", {
@@ -147,6 +145,8 @@ world.afterEvents.itemUseOn.subscribe(({ source, itemStack, block }) => {
   if (!source || source.typeId !== "minecraft:player" || !itemStack || !block) return;
   const module = MODULES[itemStack.typeId];
   if (!module) return;
+  // These interactions belong to the campaign radio/archive, not construction.
+  if (block.typeId === "minecraft:jukebox" || block.typeId === "minecraft:lectern") return;
   try {
     const base = {
       x: Math.floor(block.location.x),
