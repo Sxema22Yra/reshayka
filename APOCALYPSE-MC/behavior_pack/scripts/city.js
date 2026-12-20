@@ -268,6 +268,14 @@ function spawnIfMissing(dim,id,pos,tag,name) {
       if(name) name="§cБыстрый заражённый";
     } else if (id==="minecraft:zombie" && tag.startsWith(INFECTED_MARK)) {
       try { e.addEffect("strength", 999999, {amplifier:0,showParticles:false}); } catch {}
+    } else if (id==="minecraft:spider" || id==="minecraft:cave_spider") {
+      try { e.addEffect("speed", 999999, {amplifier:1,showParticles:false}); } catch {}
+      if(name) name=id==="minecraft:cave_spider"?"§5Теневой ползун":"§2Ползун";
+    } else if (id==="minecraft:ravager") {
+      try { e.addEffect("resistance", 999999, {amplifier:0,showParticles:false}); } catch {}
+      if(name) name="§4Тяжёлый мутант";
+    } else if (id==="minecraft:witch") {
+      if(name) name="§5Токсичный заражённый";
     }
     if(name) { e.nameTag=name; e.nameTagVisible=true; }
   } catch {}
@@ -279,9 +287,14 @@ function populateCity(dim,origin) {
     [9,0,12],[18,0,38],[42,0,10],[66,0,36],[91,0,20],[15,0,70],
     [44,0,82],[75,0,75],[98,0,94],[54,0,52],[30,0,98],[86,0,48]
   ];
+  const infectedTypes=[
+    "minecraft:husk","minecraft:zombie","minecraft:spider","minecraft:ravager",
+    "minecraft:cave_spider","minecraft:zombie","minecraft:witch","minecraft:husk",
+    "minecraft:spider","minecraft:ravager","minecraft:cave_spider","minecraft:zombie"
+  ];
   for(let i=0;i<infectedSpots.length;i++) {
     const [dx,dy,dz]=infectedSpots[i];
-    spawnIfMissing(dim,i%4===0?"minecraft:husk":"minecraft:zombie",
+    spawnIfMissing(dim,infectedTypes[i],
       {x:x+dx+0.5,y:y+dy,z:z+dz+0.5},INFECTED_MARK+"_"+i,"§2Заражённый");
   }
   // Survivors are kept at the safehouse and use vanilla villager AI for wandering.
