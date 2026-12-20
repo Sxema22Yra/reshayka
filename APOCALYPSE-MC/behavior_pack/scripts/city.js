@@ -51,7 +51,7 @@ function shell(dim,x,y,z,w,d,h,wall,floor,roof) {
 }
 function interior(dim,x,y,z,kind) {
   const p=(dx,dy,dz,t)=>put(dim,x+dx,y+dy,z+dz,t);
-  const row=(dx1,dx2,dz,dy,t)=>{ for(let dx=dx1;dx<=dx2;dx++) p(dx,dy,dz,t); };
+  const row=(dx1,dx2,dz,dy,t)=>{ for(let dx=dx1;dx<=dx2;dx++) if(dx!==3) p(dx,dy,dz,t); };
   // Основная мебель и функциональные зоны каждого типа здания.
   if(kind==="apartment") {
     p(2,1,2,"minecraft:bed"); p(4,1,2,"minecraft:chest");
