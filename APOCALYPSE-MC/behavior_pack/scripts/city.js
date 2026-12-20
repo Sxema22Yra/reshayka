@@ -126,7 +126,8 @@ function basement(dim,x,y,z,kind) {
       put(dim,x+ix,y-5+iy,z+iz,edge?"minecraft:deepslate_bricks":"minecraft:air");
     }
   }
-  // Vertical access shaft; scaffolding can be climbed in Bedrock.
+  // Vertical access shaft; remove one floor tile so the basement is actually reachable.
+  put(dim,x+2,y,z+2,"minecraft:air");
   for (let iy=1;iy<=4;iy++) put(dim,x+2,y-iy,z+2,"minecraft:scaffolding");
   put(dim,x+1,y-4,z+1,"minecraft:lantern");
   if(kind==="hospital"||kind==="laboratory") {
