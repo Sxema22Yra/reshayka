@@ -454,6 +454,9 @@ world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
     try { player.sendMessage("§c[ПОСЕЛЕНИЕ] §fНе удалось выполнить действие. Попробуй ещё раз."); } catch {}
   }
 });
+world.afterEvents.playerLeave.subscribe(({ playerId }) => {
+  settlerTradeCooldown.delete(playerId);
+});
 
 // === СЮЖЕТ, СОБЫТИЯ И ПЕРВЫЕ ПОСТРОЙКИ APOCALYPSE ===
 // Постройки создаются блоками в мире рядом с первой точкой появления.
