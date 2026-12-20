@@ -97,6 +97,8 @@ jobs:
           assert "function survivorWalkable" in city_js and "survivorMotion" in city_js
           assert "stuck>=10" in city_js and "checkForBlocks:true" in city_js
           assert "Distribute supplies across every nearby storage container" in city_js
+          assert "function tendFarmerPlot" in city_js and "BlockPermutation.resolve(\"minecraft:wheat\",{growth:0})" in city_js
+          assert "compact communal farm" in city_js and "role===\"apoc_farmer\" && cityClock%200===0" in city_js
           assert "remaining = leftover ? leftover.amount : 0" in city_js
           assert "npc.applyImpulse" in city_js
           assert "continuous two-leg avenue" in city_js
@@ -121,7 +123,7 @@ jobs:
           crawler_client = json.loads((packs[1] / "entity/apoc_crawler.entity.json").read_text(encoding="utf-8"))["minecraft:client_entity"]["description"]["animations"]
           assert brute_client["walk"] == "animation.apoc_brute.walk"
           assert crawler_client["walk"] == "animation.apoc_crawler.walk"
-          assert bp["header"]["version"] == rp["header"]["version"] == [0, 9, 10]
+          assert bp["header"]["version"] == rp["header"]["version"] == [0, 9, 11]
           print(f"JSON files: {len(json_files)} valid; packs, unique infected walk animations, truck, rollback-safe construction, starter settler services, survivor routines, campaign and persistence checks: OK")
           PY
 
