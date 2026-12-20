@@ -272,11 +272,13 @@ function makeCity(dim,origin) {
 }
 
 const LOOT_TABLES = [
-  [["minecraft:bread",2,4],["minecraft:iron_ingot",1,3],["minecraft:torch",4,8]],
-  [["minecraft:paper",2,6],["minecraft:book",1,2],["minecraft:glass_bottle",1,3]],
-  [["minecraft:cooked_beef",1,3],["minecraft:carrot",2,5],["minecraft:water_bucket",1,1]],
-  [["minecraft:leather",1,4],["minecraft:string",2,5],["minecraft:coal",2,6]],
-  [["minecraft:torch",3,7],["minecraft:bread",1,2],["minecraft:iron_nugget",2,6]]
+  [["minecraft:bread",2,4],["minecraft:iron_ingot",1,3],["minecraft:torch",4,8],["minecraft:apple",2,4],["minecraft:glass_bottle",1,2]],
+  [["minecraft:paper",2,6],["minecraft:book",1,2],["minecraft:glass_bottle",1,3],["minecraft:compass",1,1],["minecraft:map",1,1]],
+  [["minecraft:cooked_beef",1,3],["minecraft:carrot",2,5],["minecraft:water_bucket",1,1],["minecraft:potato",2,5],["minecraft:bread",1,2]],
+  [["minecraft:leather",1,4],["minecraft:string",2,5],["minecraft:coal",2,6],["minecraft:iron_nugget",3,8],["minecraft:stick",4,8]],
+  [["minecraft:torch",3,7],["minecraft:bread",1,2],["minecraft:iron_nugget",2,6],["minecraft:cookie",2,5],["minecraft:golden_carrot",1,2]],
+  [["minecraft:golden_apple",1,1],["minecraft:paper",2,4],["minecraft:book",1,2],["minecraft:emerald",1,2],["minecraft:torch",4,8]],
+  [["minecraft:leather",2,5],["minecraft:iron_ingot",1,2],["minecraft:chain",1,3],["minecraft:coal",2,4],["minecraft:bread",1,2]]
 ];
 
 function fillCityCaches(dim, origin) {
@@ -294,8 +296,8 @@ function fillCityCaches(dim, origin) {
         const amount=min+Math.floor(Math.random()*(max-min+1));
         inventory.setItem(i,new ItemStack(type,amount));
       }
-      // A few caches contain a rare extra supply item.
-      if((bx+bz)%3===0) inventory.setItem(5,new ItemStack("minecraft:golden_apple",1));
+      // Rare supply caches receive one extra item in the sixth slot.
+      if((bx+bz)%4===0) inventory.setItem(5,new ItemStack((bx+bz)%8===0?"minecraft:golden_apple":"minecraft:emerald",1));
     } catch {}
   }
 }
@@ -506,7 +508,13 @@ world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
         const leftover=inventory.addItem(new ItemStack("minecraft:emerald",6));
         if(leftover) { try { player.dimension.spawnItem(leftover,player.location); } catch {} }
       }
-      player.sendMessage("§dУчёный: §fЭти записи подтверждают, что вспышка началась в исследовательском комплексе. Мы должны найти его.");
+      try {
+        if(player.getDynamicProperty("apoc_campaign_stage")===2) {
+          player.setDynamicProperty("apoc_campaign_stage",3);
+          player.sendMessage("§eНовая цель: §fЗапусти генератор, загрузив уголь в доменную печь убежища.");
+        }
+      } catch {}
+      player.sendMessage("§dУчёный: §fЭти записи подтверждают, что вспышка началась в исследовательском комплексе. Теперь у нас есть шанс связаться с другими выжившими.");
       player.sendMessage("§aНаграда: §f6 изумрудов за восстановленный архив.");
       return;
     }
@@ -737,6 +745,7 @@ world.afterEvents.playerSpawn.subscribe(({player,initialSpawn})=>{
     if (world.getDynamicProperty(CITY_MARK) === true) {
       citySaved = true;
       generated = true;
+      cachesFilled = true; // Never refill opened/looted chests when a player rejoins.
       // Upgrade old generated shelters without rebuilding the city over player changes.
       ensureShelterFacilities(cityDimension,spawnAnchor);
       return;
