@@ -315,7 +315,14 @@ world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
     const now = system.currentTick;
     if (now-last<40) return;
     dialogueCooldown.set(key,now);
-    const state = questState.get(key) || 0;
+    let state = questState.get(key);
+    if (state === undefined) {
+      try {
+        const saved = player.getDynamicProperty("apoc_quest_" + role);
+        state = typeof saved === "number" ? saved : 0;
+      } catch { state = 0; }
+      questState.set(key, state);
+    }
     const lines = ROLE_LINES[role];
     const requirement = QUEST_REQUIREMENTS[role];
     if (state === 0) {
@@ -323,6 +330,7 @@ world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
       player.sendMessage(lines.task);
       player.sendMessage("§7Нужно принести: §f" + requirement.amount + " × " + requirement.label + "§7.");
       questState.set(key, 1);
+      try { player.setDynamicProperty("apoc_quest_" + role, 1); } catch {}
       return;
     }
     if (state === 1) {
@@ -345,6 +353,7 @@ world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
         return;
       }
       questState.set(key, 2);
+      try { player.setDynamicProperty("apoc_quest_" + role, 2); } catch {}
       player.sendMessage(lines.done);
       player.sendMessage("§aЗадание выполнено! §fНаграда получена.");
       return;
