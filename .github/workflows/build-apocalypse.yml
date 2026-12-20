@@ -99,6 +99,8 @@ jobs:
           assert "apoc_construction_registry_v1" in construction_js
           assert "snapshotArea" in construction_js and "restoreArea" in construction_js
           assert "apocalypse_settler" in main_js and "settlerTradeCooldown" in main_js
+          assert 'BlockPermutation, ItemStack } from "@minecraft/server"' in main_js
+          assert "settlerTradeCooldown.delete(playerId)" in main_js
           assert all(tag in main_js for tag in ("apoc_guard", "apoc_trader", "apoc_medic", "apoc_mechanic"))
           assert "Persist completion only after all starter structures" in main_js
           assert 'BlockPermutation.resolve("minecraft:bed"' in main_js
