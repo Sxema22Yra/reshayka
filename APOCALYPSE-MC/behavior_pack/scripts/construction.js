@@ -25,7 +25,7 @@ function buildModule(player,base) {
       if(dx===0||dx===6||dz===0||dz===6) {
         const door=dx===3&&dz===0&&dy<=2;
         const window=(dy===2)&&((dx===0&&dz===3)||(dx===6&&dz===3));
-        if(!door) place(dx,dy,dz,window?"minecraft:glass":"minecraft: spruce_planks".replace("minecraft: ","minecraft:"));
+        if(!door) place(dx,dy,dz,window?"minecraft:glass":"minecraft:spruce_planks");
       }
     }
   }
