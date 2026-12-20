@@ -574,8 +574,10 @@ function nightPressure() {
       const feet=p.dimension.getBlock({x:Math.floor(pos.x),y:Math.floor(pos.y),z:Math.floor(pos.z)});
       const head=p.dimension.getBlock({x:Math.floor(pos.x),y:Math.floor(pos.y)+1,z:Math.floor(pos.z)});
       if(!ground||!feet||!head||ground.isAir||!feet.isAir||!head.isAir) continue;
-      const zombie=p.dimension.spawnEntity(Math.random()<0.18?"minecraft:husk":"minecraft:zombie",pos);
-      zombie.nameTag="§2Заражённый";
+      const roll=Math.random();
+      const type=roll<0.05?"apoc:brute":roll<0.14?"apoc:crawler":roll<0.28?"minecraft:husk":"minecraft:zombie";
+      const zombie=p.dimension.spawnEntity(type,pos);
+      zombie.nameTag=type==="apoc:brute"?"§4Тяжеловес":type==="apoc:crawler"?"§2Ползучий заражённый":"§2Заражённый";
       zombie.addTag(INFECTED_MARK+"_night");
       p.sendMessage("§c[ОПАСНОСТЬ] §fС наступлением ночи заражённые стали активнее.");
     } catch {}
