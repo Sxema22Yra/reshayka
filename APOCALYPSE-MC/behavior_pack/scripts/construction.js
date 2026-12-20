@@ -1,60 +1,176 @@
 import { world, ItemStack } from "@minecraft/server";
 
-function consume(player,typeId,amount) {
-  const inv=player.getComponent("minecraft:inventory")?.container;
-  if(!inv) return false;
-  let left=amount;
-  for(let i=0;i<inv.size&&left>0;i++) {
-    const s=inv.getItem(i);
-    if(!s||s.typeId!==typeId) continue;
-    const n=Math.min(left,s.amount);
-    if(n===s.amount) inv.setItem(i,undefined);
-    else { s.amount-=n; inv.setItem(i,s); }
-    left-=n;
+const MARKER_TAG = "apoc_shelter_module";
+const MODULES = {
+  "minecraft:compass": {
+    key: "shelter",
+    name: "жилой блок",
+    cost: [["minecraft:iron_block", 8], ["minecraft:spruce_planks", 32], ["minecraft:glass", 8]]
+  },
+  "minecraft:book": {
+    key: "storage",
+    name: "склад",
+    cost: [["minecraft:chest", 4], ["minecraft:spruce_planks", 32]]
+  },
+  "minecraft:clock": {
+    key: "workshop",
+    name: "мастерская",
+    cost: [["minecraft:crafting_table", 1], ["minecraft:furnace", 1], ["minecraft:iron_ingot", 16], ["minecraft:spruce_planks", 24]]
+  },
+  "minecraft:map": {
+    key: "farm",
+    name: "ферма",
+    cost: [["minecraft:composter", 1], ["minecraft:wheat_seeds", 16], ["minecraft:dirt", 16]]
   }
-  return left===0;
+};
+
+function inventoryOf(player) {
+  return player.getComponent("minecraft:inventory")?.container;
 }
-function buildModule(player,base) {
-  const dim=player.dimension, x=base.x, y=base.y+1, z=base.z;
-  const place=(dx,dy,dz,id)=>{ const b=dim.getBlock({x:x+dx,y:y+dy,z:z+dz}); if(b) b.setType(id); };
-  // Compact 7x7 shelter module with a doorway, windows, roof, bed and storage.
-  for(let dx=0;dx<7;dx++) for(let dz=0;dz<7;dz++) {
-    place(dx,0,dz,"minecraft:spruce_planks");
-    place(dx,4,dz,"minecraft:dark_oak_planks");
-    for(let dy=1;dy<4;dy++) {
-      if(dx===0||dx===6||dz===0||dz===6) {
-        const door=dx===3&&dz===0&&dy<=2;
-        const window=(dy===2)&&((dx===0&&dz===3)||(dx===6&&dz===3));
-        if(!door) place(dx,dy,dz,window?"minecraft:glass":"minecraft:spruce_planks");
+function countItems(inv, typeId) {
+  let total = 0;
+  for (let i = 0; i < inv.size; i++) {
+    const stack = inv.getItem(i);
+    if (stack?.typeId === typeId) total += stack.amount;
+  }
+  return total;
+}
+function hasCost(inv, cost) {
+  return cost.every(([id, amount]) => countItems(inv, id) >= amount);
+}
+function consumeCost(inv, cost) {
+  if (!hasCost(inv, cost)) return false;
+  for (const [id, amount] of cost) {
+    let left = amount;
+    for (let i = 0; i < inv.size && left > 0; i++) {
+      const stack = inv.getItem(i);
+      if (!stack || stack.typeId !== id) continue;
+      const take = Math.min(left, stack.amount);
+      if (take === stack.amount) inv.setItem(i, undefined);
+      else {
+        stack.amount -= take;
+        inv.setItem(i, stack);
+      }
+      left -= take;
+    }
+  }
+  return true;
+}
+function markerNearby(dim, center) {
+  return dim.getEntities({ location: center, maxDistance: 8, tags: [MARKER_TAG] }).length > 0;
+}
+function areaIsClear(dim, base) {
+  for (let dx = -1; dx <= 7; dx++) {
+    for (let dz = -1; dz <= 7; dz++) {
+      for (let dy = 1; dy <= 5; dy++) {
+        const block = dim.getBlock({ x: base.x + dx, y: base.y + dy, z: base.z + dz });
+        if (!block) return false;
+        if (!block.isAir && block.typeId !== "minecraft:short_grass" &&
+            block.typeId !== "minecraft:tall_grass" && block.typeId !== "minecraft:snow") return false;
       }
     }
   }
-  // Fix wall material explicitly and furnish the interior.
-  for(let dx=0;dx<7;dx++) for(let dy=1;dy<4;dy++) {
-    place(dx,dy,0,dx===3&&dy<=2?"minecraft:air":"minecraft:spruce_planks");
-    place(dx,dy,6,"minecraft:spruce_planks");
-  }
-  for(let dz=1;dz<6;dz++) for(let dy=1;dy<4;dy++) {
-    place(0,dy,dz,dz===3&&dy===2?"minecraft:glass":"minecraft:spruce_planks");
-    place(6,dy,dz,dz===3&&dy===2?"minecraft:glass":"minecraft:spruce_planks");
-  }
-  place(1,1,1,"minecraft:red_bed");
-  place(5,1,1,"minecraft:chest");
-  place(1,1,5,"minecraft:crafting_table");
-  place(5,1,5,"minecraft:lantern");
-  player.sendMessage("§a[СТРОИТЕЛЬСТВО] §fМодуль убежища построен. Добавь следующие секции рядом вручную.");
+  return true;
 }
-world.afterEvents.itemUseOn.subscribe(({source,itemStack,block})=>{
-  if(!source||source.typeId!=="minecraft:player"||!itemStack||!block) return;
-  if(itemStack.typeId!=="minecraft:iron_block") return;
+function buildShell(dim, base, wall = "minecraft:spruce_planks") {
+  const put = (dx, dy, dz, type) => {
+    const block = dim.getBlock({ x: base.x + dx, y: base.y + dy, z: base.z + dz });
+    if (block) block.setType(type);
+  };
+  for (let dx = 0; dx < 7; dx++) for (let dz = 0; dz < 7; dz++) {
+    put(dx, 1, dz, "minecraft:spruce_planks");
+    put(dx, 5, dz, "minecraft:dark_oak_planks");
+  }
+  for (let dy = 2; dy <= 4; dy++) {
+    for (let i = 0; i < 7; i++) {
+      if (!(i === 3 && dy <= 3)) {
+        put(i, dy, 0, wall);
+        put(i, dy, 6, wall);
+        put(0, dy, i, wall);
+        put(6, dy, i, wall);
+      }
+    }
+  }
+  put(0, 3, 3, "minecraft:glass");
+  put(6, 3, 3, "minecraft:glass");
+  put(3, 2, 0, "minecraft:air");
+  put(3, 3, 0, "minecraft:air");
+  return put;
+}
+function buildModule(player, base, type) {
+  const dim = player.dimension;
+  const put = buildShell(dim, base);
+  if (type === "shelter") {
+    put(1, 2, 1, "minecraft:red_bed");
+    put(5, 2, 1, "minecraft:chest");
+    put(1, 2, 5, "minecraft:crafting_table");
+    put(5, 2, 5, "minecraft:lantern");
+  } else if (type === "storage") {
+    put(1, 2, 1, "minecraft:barrel");
+    put(3, 2, 1, "minecraft:chest");
+    put(5, 2, 1, "minecraft:barrel");
+    put(1, 2, 5, "minecraft:chest");
+    put(3, 2, 5, "minecraft:chest");
+    put(5, 2, 5, "minecraft:chest");
+    put(3, 2, 3, "minecraft:lantern");
+  } else if (type === "workshop") {
+    put(1, 2, 1, "minecraft:crafting_table");
+    put(3, 2, 1, "minecraft:furnace");
+    put(5, 2, 1, "minecraft:anvil");
+    put(1, 2, 5, "minecraft:smithing_table");
+    put(5, 2, 5, "minecraft:grindstone");
+    put(3, 2, 5, "minecraft:lantern");
+  } else if (type === "farm") {
+    put(1, 2, 1, "minecraft:composter");
+    put(5, 2, 1, "minecraft:barrel");
+    for (let dx = 1; dx <= 5; dx++) {
+      for (let dz = 2; dz <= 4; dz++) {
+        const soil = dim.getBlock({ x: base.x + dx, y: base.y + 1, z: base.z + dz });
+        if (soil) soil.setType("minecraft:farmland");
+        const crop = dim.getBlock({ x: base.x + dx, y: base.y + 2, z: base.z + dz });
+        if (crop) crop.setType("minecraft:wheat");
+      }
+    }
+    put(3, 2, 5, "minecraft:water");
+  }
   try {
-    const nearby=source.dimension.getEntities({location:block.location,maxDistance:5,tags:["apoc_shelter_module"]});
-    if(nearby.length) return;
-    if(!consume(source,"minecraft:iron_block",8)) {
-      source.sendMessage("§e[СТРОИТЕЛЬСТВО] §fДля первого модуля нужно 8 железных блоков. Используй железный блок на земле.");
+    const marker = dim.spawnEntity("minecraft:armor_stand", {
+      x: base.x + 3.5, y: base.y + 2, z: base.z + 3.5
+    });
+    marker.addTag(MARKER_TAG);
+    marker.addTag("apoc_module_" + type);
+    marker.addEffect("invisibility", 999999, { amplifier: 0, showParticles: false });
+  } catch {}
+  player.sendMessage("§a[СТРОИТЕЛЬСТВО] §fПостроен модуль: " + MODULES[Object.keys(MODULES).find(k => MODULES[k].key === type)].name + ".");
+}
+world.afterEvents.itemUseOn.subscribe(({ source, itemStack, block }) => {
+  if (!source || source.typeId !== "minecraft:player" || !itemStack || !block) return;
+  const module = MODULES[itemStack.typeId];
+  if (!module) return;
+  try {
+    const base = {
+      x: Math.floor(block.location.x),
+      y: Math.floor(block.location.y),
+      z: Math.floor(block.location.z)
+    };
+    const center = { x: base.x + 3.5, y: base.y + 2, z: base.z + 3.5 };
+    if (markerNearby(source.dimension, center)) {
+      source.sendMessage("§e[СТРОИТЕЛЬСТВО] §fЗдесь уже есть модуль. Отойди минимум на 8 блоков.");
       return;
     }
-    buildModule(source,block.location);
-    try { source.dimension.spawnEntity("minecraft:armor_stand",{x:block.location.x+3.5,y:block.location.y+1,z:block.location.z+3.5}).addTag("apoc_shelter_module"); } catch {}
-  } catch { source.sendMessage("§c[СТРОИТЕЛЬСТВО] §fНе удалось разместить модуль. Проверь свободное место."); }
+    if (!areaIsClear(source.dimension, base)) {
+      source.sendMessage("§e[СТРОИТЕЛЬСТВО] §fНужно ровное свободное место 9×9 и высотой 5 блоков.");
+      return;
+    }
+    const inv = inventoryOf(source);
+    if (!inv || !hasCost(inv, module.cost)) {
+      source.sendMessage("§e[СТРОИТЕЛЬСТВО] §fНе хватает материалов для модуля «" + module.name + "».");
+      source.sendMessage("§7Ресурсы: " + module.cost.map(([id, n]) => n + " × " + id.replace("minecraft:", "")).join(", "));
+      return;
+    }
+    if (!consumeCost(inv, module.cost)) return;
+    buildModule(source, base, module.key);
+  } catch {
+    source.sendMessage("§c[СТРОИТЕЛЬСТВО] §fНе удалось построить модуль. Проверь свободное место и высоту.");
+  }
 });
