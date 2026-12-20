@@ -392,6 +392,69 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   system.runTimeout(() => ensureSettlers(player), 40);
 });
 
+// The four starter settlers have simple, reliable interaction-based services.
+// These are intentionally lightweight and do not depend on experimental UI forms.
+const settlerTradeCooldown = new Map();
+world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
+  try {
+    if (!target || !target.hasTag("apocalypse_settler")) return;
+    const last = settlerTradeCooldown.get(player.id) || 0;
+    if (system.currentTick - last < 20) return;
+    settlerTradeCooldown.set(player.id, system.currentTick);
+    const inventory = player.getComponent("minecraft:inventory")?.container;
+    if (!inventory) return;
+    const hasEmerald = Array.from({ length: inventory.size }, (_, i) => inventory.getItem(i))
+      .some(stack => stack?.typeId === "minecraft:emerald" && stack.amount > 0);
+    if (target.hasTag("apoc_guard")) {
+      const threats = player.dimension.getEntities({ location: target.location, maxDistance: 18 })
+        .filter(e => e.typeId === "minecraft:zombie" || e.typeId === "minecraft:husk" ||
+          e.typeId === "apoc:runner" || e.typeId === "apoc:brute" || e.typeId === "apoc:crawler");
+      const existing = player.dimension.getEntities({
+        tags: ["apoc_settlement_guard"], location: target.location, maxDistance: 24
+      });
+      if (threats.length === 0) {
+        player.sendMessage("§6[СТОРОЖ] §fПока всё спокойно. Если заражённые подойдут к поселению, я подниму тревогу.");
+      } else if (existing.length === 0) {
+        const guard = player.dimension.spawnEntity("minecraft:iron_golem", {
+          x: target.location.x + 2, y: target.location.y, z: target.location.z + 2
+        });
+        guard.addTag("apoc_settlement_guard");
+        guard.nameTag = "§6Защитник поселения";
+        guard.nameTagVisible = true;
+        player.sendMessage("§6[СТОРОЖ] §fТревога! Защитник отправлен к поселению.");
+      } else {
+        player.sendMessage("§6[СТОРОЖ] §fЗащитник уже охраняет поселение.");
+      }
+      return;
+    }
+    const service = target.hasTag("apoc_trader")
+      ? { title: "Торговец", item: "minecraft:bread", amount: 4, label: "4 хлеба" }
+      : target.hasTag("apoc_medic")
+        ? { title: "Медик", item: "minecraft:honey_bottle", amount: 1, label: "медовый тоник" }
+        : target.hasTag("apoc_mechanic")
+          ? { title: "Механик", item: "minecraft:iron_ingot", amount: 2, label: "2 железных слитка" }
+          : null;
+    if (!service) return;
+    if (!hasEmerald) {
+      player.sendMessage("§e[" + service.title.toUpperCase() + "] §f" + service.label +
+        " — 1 изумруд. Возвращайся, когда будет оплата.");
+      return;
+    }
+    if (!consumeOne(player, "minecraft:emerald")) {
+      player.sendMessage("§c[ОБМЕН] §fНе удалось принять изумруд. Попробуй ещё раз.");
+      return;
+    }
+    const leftover = inventory.addItem(new ItemStack(service.item, service.amount));
+    if (leftover) {
+      try { player.dimension.spawnItem(leftover, player.location); } catch {}
+    }
+    player.sendMessage("§a[" + service.title.toUpperCase() + "] §fОбмен завершён: " +
+      service.label + ". Оплата: 1 изумруд.");
+  } catch {
+    try { player.sendMessage("§c[ПОСЕЛЕНИЕ] §fНе удалось выполнить действие. Попробуй ещё раз."); } catch {}
+  }
+});
+
 // === СЮЖЕТ, СОБЫТИЯ И ПЕРВЫЕ ПОСТРОЙКИ APOCALYPSE ===
 // Постройки создаются блоками в мире рядом с первой точкой появления.
 // Это стартовый набор модульных строений, а не полноценная карта мегаполиса.
