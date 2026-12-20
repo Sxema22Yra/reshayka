@@ -111,38 +111,40 @@ function buildRailTrolley(player,rail) {
 try {
   world.afterEvents.itemUseOn.subscribe(({source,itemStack,block}) => {
     if(!source || source.typeId!=="minecraft:player" || !itemStack || !block) return;
-    // Coal loads the shelter generator.
-    if(itemStack.typeId==="minecraft:coal" && block.typeId==="minecraft:blast_furnace") activateGenerator(source,block);
+    // Coal loads the shared shelter generator.
+    if(itemStack.typeId==="minecraft:coal" && block.typeId==="minecraft:blast_furnace") {
+      if(activateGenerator(source,block) && campaignStage(source)===3) {
+        setCampaignStage(source,4,"§a[СЮЖЕТ] §fГенератор запущен. Теперь настрой радио повторно и отправь финальный сигнал.");
+      }
+    }
     // An iron ingot on a rail assembles a vanilla rideable trolley.
     const rails=new Set(["minecraft:rail","minecraft:powered_rail","minecraft:detector_rail","minecraft:activator_rail"]);
     if(itemStack.typeId==="minecraft:iron_ingot" && rails.has(block.typeId)) buildRailTrolley(source,block);
-    // Tune the shelter radio with a compass to begin the first signal objective.
+    // Radio interaction advances the campaign only when the player completes the matching objective.
     if(itemStack.typeId==="minecraft:compass" && block.typeId==="minecraft:jukebox") {
-      try {
-        if(source.getDynamicProperty("apoc_radio_signal")===true) {
-          source.sendMessage("§e[РАДИО] §fСигнал уже настроен. Исследуй город и найди лабораторные записи.");
-        } else {
-          source.setDynamicProperty("apoc_radio_signal",true);
-          source.sendMessage("§6[СЮЖЕТ] §fРадио поймало слабый сигнал выживших. В городе есть кто-то ещё.");
-          source.sendMessage("§eНовая цель: §fИсследуй больницу и лабораторию, ищи записи о происхождении заражения.");
-          try { source.onScreenDisplay.setTitle("§6СИГНАЛ ПОЙМАН", {subtitle:"§fРадио убежища снова работает"}); } catch {}
-        }
-      } catch {}
+      const stage=campaignStage(source);
+      if(stage===0) {
+        try { source.setDynamicProperty("apoc_radio_signal",true); } catch {}
+        setCampaignStage(source,1,"§6[СЮЖЕТ] §fПойман сигнал выживших. Найди лабораторный архив в городе и восстанови его книгой на кафедре.");
+      } else if(stage===4) {
+        setCampaignStage(source,5,"§a[СЮЖЕТ] §fФинальный сигнал отправлен. Поселение «Надежда» связалось с другими выжившими. Кампания завершена!");
+      } else if(stage>=5) {
+        source.sendMessage("§a[РАДИО] §fКампания завершена. Сигнал выживших продолжает поступать.");
+      } else {
+        source.sendMessage("§e[РАДИО] §fТекущая цель: "+CAMPAIGN_OBJECTIVES[stage]);
+      }
     }
-    // A book placed against a lectern after tuning the radio recovers the research archive.
+    // A book on a lectern recovers the research archive after the radio signal.
     if(itemStack.typeId==="minecraft:book" && block.typeId==="minecraft:lectern") {
-      try {
-        if(source.getDynamicProperty("apoc_radio_signal")!==true) {
-          source.sendMessage("§7[АРХИВ] §fСначала настрой радио в убежище компасом.");
-        } else if(source.getDynamicProperty("apoc_lab_archive")===true) {
-          source.sendMessage("§d[АРХИВ] §fЗаписи уже изучены. Передай сведения учёному в убежище.");
-        } else {
-          source.setDynamicProperty("apoc_lab_archive",true);
-          source.sendMessage("§d[СЮЖЕТ] §fТы восстановил часть лабораторного архива. В записях упоминается источник заражения.");
-          source.sendMessage("§eНовая цель: §fВернись к учёному и передай ему найденную информацию.");
-          try { source.onScreenDisplay.setTitle("§dАРХИВ НАЙДЕН", {subtitle:"§fДанные о начале вспышки восстановлены"}); } catch {}
-        }
-      } catch {}
+      const stage=campaignStage(source);
+      if(stage===0) {
+        source.sendMessage("§7[АРХИВ] §fСначала настрой радио в убежище компасом.");
+      } else if(stage===1) {
+        try { source.setDynamicProperty("apoc_lab_archive",true); } catch {}
+        setCampaignStage(source,2,"§d[СЮЖЕТ] §fАрхив восстановлен. Вернись к учёному в поселение и передай ему сведения.");
+      } else if(stage>=2) {
+        source.sendMessage("§d[АРХИВ] §fАрхив уже восстановлен. Текущая цель: "+CAMPAIGN_OBJECTIVES[stage]);
+      }
     }
   });
 } catch {}
@@ -353,13 +355,14 @@ world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
 // === СЮЖЕТ, СОБЫТИЯ И ПЕРВЫЕ ПОСТРОЙКИ APOCALYPSE ===
 // Постройки создаются блоками в мире рядом с первой точкой появления.
 // Это стартовый набор модульных строений, а не полноценная карта мегаполиса.
-const STORY = new Map();
 const BUILT = new Set();
-const STORY_STEPS = [
-  { at: 20, title: "ГОЛОС ИЗ РАДИО", body: "В старом радио послышался сигнал. Найдите источник связи." },
-  { at: 6000, title: "ПРОПАВШИЙ КАРАВАН", body: "Торговец сообщил о пропавшем караване. Осмотрите дорогу за поселением." },
-  { at: 12000, title: "СЛЕД ЛАБОРАТОРИИ", body: "Механик нашёл координаты заброшенного исследовательского комплекса." },
-  { at: 18000, title: "ПОСЛЕДНЯЯ ЗАПИСЬ", body: "В поселение попала запись учёного. Тайна заражения ещё не раскрыта." }
+const CAMPAIGN_OBJECTIVES = [
+  "Настрой радио компасом на музыкальном автомате в убежище.",
+  "Найди лабораторную кафедру и восстанови архив книгой.",
+  "Вернись к учёному и передай ему восстановленный архив.",
+  "Запусти генератор, загрузив уголь в доменную печь.",
+  "Вернись к радио и отправь финальный сигнал компасом.",
+  "Кампания завершена. Поселение связалось с другими выжившими."
 ];
 const RANDOM_EVENTS = [
   "§eСобытие: §fВ поселение поступил слабый радиосигнал.",
@@ -368,6 +371,24 @@ const RANDOM_EVENTS = [
   "§eСобытие: §fМедик просит найти припасы для поселения.",
   "§eСобытие: §fМеханик услышал странный шум со стороны гаражей."
 ];
+
+function campaignStage(player) {
+  try {
+    const value=player.getDynamicProperty("apoc_campaign_stage");
+    return clamp(typeof value==="number"?Math.floor(value):0,0,CAMPAIGN_OBJECTIVES.length-1);
+  } catch { return 0; }
+}
+function setCampaignStage(player,stage,message) {
+  const next=clamp(Math.floor(stage),0,CAMPAIGN_OBJECTIVES.length-1);
+  try { player.setDynamicProperty("apoc_campaign_stage",next); } catch {}
+  try {
+    player.sendMessage(message);
+    player.sendMessage("§eТекущая цель: §f"+CAMPAIGN_OBJECTIVES[next]);
+    player.onScreenDisplay.setTitle(next===5?"§aКАМПАНИЯ ЗАВЕРШЕНА":"§6НОВАЯ ЦЕЛЬ",{
+      subtitle:CAMPAIGN_OBJECTIVES[next]
+    });
+  } catch {}
+}
 
 function putBlock(dim, x, y, z, type) {
   try { const b = dim.getBlock({ x, y, z }); if (b) b.setType(type); } catch {}
@@ -424,47 +445,40 @@ function buildStarterSettlement(player) {
 }
 
 function advanceStory(player) {
-  let data = STORY.get(player.id);
-  if (!data) {
-    const read = (key, fallback) => {
-      try {
-        const value = player.getDynamicProperty("apoc_story_" + key);
-        return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-      } catch { return fallback; }
-    };
-    data = {
-      ticks: Math.max(0, read("ticks", 0)),
-      step: clamp(Math.floor(read("step", 0)), 0, STORY_STEPS.length),
-      eventAt: Math.max(0, read("event_at", 0))
-    };
+  let ticks=0, eventAt=0;
+  try {
+    ticks=Number(player.getDynamicProperty("apoc_story_ticks"))||0;
+    eventAt=Number(player.getDynamicProperty("apoc_story_event_at"))||0;
+  } catch {}
+  ticks++;
+  // Remind the player of the real objective; story no longer advances just because time passed.
+  if(ticks%1200===0) {
+    const stage=campaignStage(player);
+    try { player.sendMessage("§6[ЖУРНАЛ] §f"+CAMPAIGN_OBJECTIVES[stage]); } catch {}
   }
-  data.ticks++;
-  if (data.step < STORY_STEPS.length && data.ticks >= STORY_STEPS[data.step].at) {
-    const s = STORY_STEPS[data.step++];
-    try {
-      player.onScreenDisplay.setTitle("§6"+s.title, { subtitle: "§f"+s.body });
-      player.sendMessage("§6[СЮЖЕТ] §f"+s.body);
-    } catch {}
-  }
-  if (data.ticks - data.eventAt >= 9000) {
-    data.eventAt = data.ticks;
-    if (Math.random() < 0.65) {
-      const msg = RANDOM_EVENTS[Math.floor(Math.random()*RANDOM_EVENTS.length)];
+  if(ticks-eventAt>=9000) {
+    eventAt=ticks;
+    if(Math.random()<0.65) {
+      const msg=RANDOM_EVENTS[Math.floor(Math.random()*RANDOM_EVENTS.length)];
       try { player.sendMessage(msg); } catch {}
     }
   }
-  STORY.set(player.id, data);
-  if (data.ticks % 20 === 0) {
+  if(ticks%20===0) {
     try {
-      player.setDynamicProperty("apoc_story_ticks", data.ticks);
-      player.setDynamicProperty("apoc_story_step", data.step);
-      player.setDynamicProperty("apoc_story_event_at", data.eventAt);
+      player.setDynamicProperty("apoc_story_ticks",ticks);
+      player.setDynamicProperty("apoc_story_event_at",eventAt);
     } catch {}
   }
 }
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
   if (!initialSpawn) return;
-  system.runTimeout(() => buildStarterSettlement(player), 60);
+  system.runTimeout(() => {
+    buildStarterSettlement(player);
+    try {
+      const stage=campaignStage(player);
+      player.sendMessage("§6[ЖУРНАЛ] §f"+CAMPAIGN_OBJECTIVES[stage]);
+    } catch {}
+  }, 60);
 });
 system.runInterval(() => {
   for (const player of world.getAllPlayers()) advanceStory(player);
