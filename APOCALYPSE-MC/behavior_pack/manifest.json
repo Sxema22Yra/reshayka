@@ -1,0 +1,46 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "APOCALYPSE — Behavior",
+    "description": "Системы выживания APOCALYPSE",
+    "uuid": "9b7f1e8a-ec4d-4f2d-9e2a-4d0b9a3d1101",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      0
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "d18e0b73-5ef1-4e1b-b1d3-4a6f1c2e2201",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "a5d9c2f1-6b3e-4a8d-9f10-2c7e5b4a3301",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.0.0"
+    }
+  ]
+}
