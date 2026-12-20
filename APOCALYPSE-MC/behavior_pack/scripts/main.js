@@ -41,6 +41,40 @@ function getNeeds(player) {
   return value;
 }
 
+function activateGenerator(player, block) {
+  try {
+    const inventory = player.getComponent("minecraft:inventory")?.container;
+    if (!inventory) return false;
+    let slot = -1;
+    for (let i=0;i<inventory.size;i++) {
+      const stack=inventory.getItem(i);
+      if(stack && stack.typeId==="minecraft:coal" && stack.amount>0) { slot=i; break; }
+    }
+    if(slot<0) {
+      player.sendMessage("§e[ГЕНЕРАТОР] §fНужен уголь для запуска.");
+      return false;
+    }
+    const stack=inventory.getItem(slot);
+    if(stack.amount===1) inventory.setItem(slot,undefined);
+    else { stack.amount-=1; inventory.setItem(slot,stack); }
+    const current=Number(player.getDynamicProperty("apoc_generator_fuel"))||0;
+    player.setDynamicProperty("apoc_generator_fuel",Math.min(24000,current+6000));
+    player.setDynamicProperty("apoc_generator_x",block.location.x);
+    player.setDynamicProperty("apoc_generator_y",block.location.y);
+    player.setDynamicProperty("apoc_generator_z",block.location.z);
+    player.sendMessage("§a[ГЕНЕРАТОР] §fУголь загружен. Генератор питает убежище поблизости.");
+    return true;
+  } catch { return false; }
+}
+
+try {
+  world.afterEvents.itemUseOn.subscribe(({source,itemStack,block}) => {
+    if(!source || source.typeId!=="minecraft:player" || !itemStack || !block) return;
+    // Use coal on a blast furnace to turn it into a simple player-built generator.
+    if(itemStack.typeId==="minecraft:coal" && block.typeId==="minecraft:blast_furnace") activateGenerator(source,block);
+  });
+} catch {}
+
 function ambientTemperature(player) {
   // Approximate ambient temperature from nearby terrain and time of day.
   // This deliberately uses ordinary block IDs for broad Bedrock compatibility.
@@ -132,6 +166,19 @@ system.runInterval(() => {
       const ambient = ambientTemperature(player);
       const target = nearCampfire(player) ? 36 : ambient;
       n.temperature = clamp(n.temperature + (target - n.temperature) * 0.08, -20, 50);
+      // A player-loaded blast-furnace generator powers nearby recovery while fuel remains.
+      try {
+        let fuel = Number(player.getDynamicProperty("apoc_generator_fuel")) || 0;
+        if (fuel > 0) {
+          fuel = Math.max(0, fuel - 100);
+          player.setDynamicProperty("apoc_generator_fuel", fuel);
+          const gx = Number(player.getDynamicProperty("apoc_generator_x"));
+          const gy = Number(player.getDynamicProperty("apoc_generator_y"));
+          const gz = Number(player.getDynamicProperty("apoc_generator_z"));
+          const dx = player.location.x-gx, dy = player.location.y-gy, dz = player.location.z-gz;
+          if (fuel > 0 && dx*dx+dy*dy+dz*dz <= 400) n.energy = clamp(n.energy+3,0,100);
+        }
+      } catch {}
       // Status effects are applied in short refresh windows; they do not permanently alter the player.
       try {
         if (n.thirst <= 5) player.addEffect("weakness", 120, { amplifier: 0, showParticles: false });
