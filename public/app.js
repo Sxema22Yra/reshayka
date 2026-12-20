@@ -200,9 +200,13 @@ $("catalogResults").addEventListener("click", async event => {
       panel.innerHTML = data.tasks.map(item =>
         '<div class="task-entry"><b>№' + escapeHtml(item.task_number) +
         (item.page ? ' · стр. ' + escapeHtml(item.page) : '') + '</b><p>' +
-        escapeHtml(item.task_text) + '</p><small>Решение: ' +
-        (item.verification_status === "verified" ? "проверено" : "требует проверки") +
-        '</small></div>'
+        escapeHtml(item.task_text) + '</p>' +
+        (item.verification_status === "verified" && item.solution_school
+          ? '<div class="verified-answer"><b>Проверенное решение</b><p>' + escapeHtml(item.solution_school) + '</p>' +
+            (item.solution_explained ? '<details><summary>Объяснение</summary><p>' + escapeHtml(item.solution_explained) + '</p></details>' : '') +
+            '</div>'
+          : '<small>Решение пока не прошло проверку.</small>') +
+        '</div>'
       ).join("");
     }
     button.closest(".book-item").appendChild(panel);
