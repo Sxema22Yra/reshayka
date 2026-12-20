@@ -269,7 +269,9 @@ function spawnIfMissing(dim,id,pos,tag,name) {
     const e=dim.spawnEntity(id,pos);
     e.addTag(tag);
     if (tag.startsWith(SURVIVOR_MARK + "_")) e.addTag(SURVIVOR_MARK);
-    if (id==="minecraft:husk") {
+    if (id==="apoc:runner") {
+      if(name) name="§cБегущий заражённый";
+    } else if (id==="minecraft:husk") {
       try { e.addEffect("speed", 999999, {amplifier:1,showParticles:false}); } catch {}
       if(name) name="§cБыстрый заражённый";
     } else if (id==="minecraft:zombie" && tag.startsWith(INFECTED_MARK)) {
