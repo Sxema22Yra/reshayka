@@ -254,6 +254,12 @@ function spawnIfMissing(dim,id,pos,tag,name) {
     const e=dim.spawnEntity(id,pos);
     e.addTag(tag);
     if (tag.startsWith(SURVIVOR_MARK + "_")) e.addTag(SURVIVOR_MARK);
+    if (id==="minecraft:husk") {
+      try { e.addEffect("speed", 999999, {amplifier:1,showParticles:false}); } catch {}
+      if(name) name="§cБыстрый заражённый";
+    } else if (id==="minecraft:zombie" && tag.startsWith(INFECTED_MARK)) {
+      try { e.addEffect("strength", 999999, {amplifier:0,showParticles:false}); } catch {}
+    }
     if(name) { e.nameTag=name; e.nameTagVisible=true; }
   } catch {}
 }
@@ -469,8 +475,27 @@ function tickSurvivorRoutines() {
     try {
       const survivors=p.dimension.getEntities({tags:[SURVIVOR_MARK],location:p.location,maxDistance:180});
       for(const npc of survivors) {
-        if(Math.random()<0.035) {
-          const role=roleFor(npc);
+        const role=roleFor(npc);
+        // The settlement guard calls for help when infected approach the safehouse.
+        if(role==="apoc_watch") {
+          const nearby=npc.dimension.getEntities({location:npc.location,maxDistance:14})
+            .filter(e=>e.typeId==="minecraft:zombie"||e.typeId==="minecraft:husk");
+          if(nearby.length>0) {
+            const guards=npc.dimension.getEntities({tags:["apoc_settlement_guard"],location:npc.location,maxDistance:24});
+            if(guards.length===0) {
+              try {
+                const guard=npc.dimension.spawnEntity("minecraft:iron_golem",{
+                  x:npc.location.x+2,y:npc.location.y,z:npc.location.z+2
+                });
+                guard.addTag("apoc_settlement_guard");
+                guard.nameTag="§6Защитник поселения";
+                guard.nameTagVisible=true;
+                p.sendMessage("§6[ПОСЕЛЕНИЕ] §fСторож поднял тревогу. Защитник охраняет убежище.");
+              } catch {}
+            }
+          }
+        }
+        if(Math.random()<0.018) {
           const lines=role?ROLE_LINES[role]:null;
           if(lines) p.sendMessage(lines.hello);
         }
