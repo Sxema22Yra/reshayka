@@ -39,6 +39,29 @@ function getNeeds(player) {
   return value;
 }
 
+function ambientTemperature(player) {
+  // Approximate ambient temperature from nearby terrain and time of day.
+  // This deliberately uses ordinary block IDs for broad Bedrock compatibility.
+  let target = 20;
+  try {
+    const p = player.location;
+    const below = player.dimension.getBlock({ x: Math.floor(p.x), y: Math.floor(p.y) - 1, z: Math.floor(p.z) });
+    const around = [
+      player.dimension.getBlock({ x: Math.floor(p.x) + 1, y: Math.floor(p.y), z: Math.floor(p.z) }),
+      player.dimension.getBlock({ x: Math.floor(p.x) - 1, y: Math.floor(p.y), z: Math.floor(p.z) }),
+      player.dimension.getBlock({ x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) + 1 }),
+      player.dimension.getBlock({ x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) - 1 })
+    ].filter(Boolean);
+    const ids = [below?.typeId, ...around.map(b => b.typeId)];
+    if (ids.some(id => id && (id.includes("snow") || id.includes("ice")))) target = 2;
+    else if (ids.some(id => id && (id.includes("sand") || id.includes("terracotta")))) target = 29;
+    else if (ids.some(id => id === "minecraft:water")) target = 10;
+    const time = world.getTimeOfDay();
+    if (time >= 13000 && time <= 23000) target -= 5;
+  } catch {}
+  return target;
+}
+
 function statusText(n) {
   const thirst = n.thirst < 25 ? "§cСильная жажда" : n.thirst < 50 ? "§eНужно пить" : "§bЖажда";
   const energy = n.energy < 25 ? "§cИстощение" : n.energy < 50 ? "§eУсталость" : "§aЭнергия";
@@ -84,8 +107,16 @@ system.runInterval(() => {
     if (n.ticks % 2400 === 0) n.thirst = clamp(n.thirst - 1, 0, 100);
     if (n.ticks % 100 === 0) {
       n.energy = clamp(n.energy + (player.isSprinting ? -2 : 1), 0, 100);
-      const target = nearCampfire(player) ? 36 : 20;
+      const ambient = ambientTemperature(player);
+      const target = nearCampfire(player) ? 36 : ambient;
       n.temperature = clamp(n.temperature + (target - n.temperature) * 0.08, -20, 50);
+      // Status effects are applied in short refresh windows; they do not permanently alter the player.
+      try {
+        if (n.thirst <= 5) player.addEffect("weakness", 120, { amplifier: 0, showParticles: false });
+        if (n.energy <= 5) player.addEffect("slowness", 120, { amplifier: 0, showParticles: false });
+        if (n.temperature <= -5) player.addEffect("slowness", 120, { amplifier: 0, showParticles: false });
+        if (n.temperature >= 43) player.addEffect("weakness", 120, { amplifier: 0, showParticles: false });
+      } catch {}
     }
     try { player.onScreenDisplay.setActionBar(statusText(n)); } catch {}
     if (n.ticks % 200 === 0) saveNeeds(player, n);
