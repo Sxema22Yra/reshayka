@@ -6,7 +6,11 @@ const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const FOOD = new Set([
   "minecraft:bread", "minecraft:cooked_beef", "minecraft:cooked_porkchop",
   "minecraft:cooked_chicken", "minecraft:cooked_mutton", "minecraft:cooked_fish",
-  "minecraft:cooked_salmon", "minecraft:baked_potato", "minecraft:golden_carrot"
+  "minecraft:cooked_salmon", "minecraft:baked_potato", "minecraft:golden_carrot",
+  "minecraft:apple", "minecraft:carrot", "minecraft:potato", "minecraft:beetroot",
+  "minecraft:melon_slice", "minecraft:sweet_berries", "minecraft:glow_berries",
+  "minecraft:cookie", "minecraft:pumpkin_pie", "minecraft:dried_kelp",
+  "minecraft:beetroot_soup", "minecraft:mushroom_stew", "minecraft:rabbit_stew"
 ]);
 
 function loadNeeds(player) {
@@ -57,11 +61,11 @@ function activateGenerator(player, block) {
     const stack=inventory.getItem(slot);
     if(stack.amount===1) inventory.setItem(slot,undefined);
     else { stack.amount-=1; inventory.setItem(slot,stack); }
-    const current=Number(player.getDynamicProperty("apoc_generator_fuel"))||0;
-    player.setDynamicProperty("apoc_generator_fuel",Math.min(24000,current+6000));
-    player.setDynamicProperty("apoc_generator_x",block.location.x);
-    player.setDynamicProperty("apoc_generator_y",block.location.y);
-    player.setDynamicProperty("apoc_generator_z",block.location.z);
+    const current=Number(world.getDynamicProperty("apoc_generator_fuel"))||0;
+    world.setDynamicProperty("apoc_generator_fuel",Math.min(24000,current+6000));
+    world.setDynamicProperty("apoc_generator_x",block.location.x);
+    world.setDynamicProperty("apoc_generator_y",block.location.y);
+    world.setDynamicProperty("apoc_generator_z",block.location.z);
     player.sendMessage("§a[ГЕНЕРАТОР] §fУголь загружен. Генератор питает убежище поблизости.");
     return true;
   } catch { return false; }
@@ -224,7 +228,32 @@ world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
   }
 });
 
+let generatorCycle=0;
 system.runInterval(() => {
+  generatorCycle++;
+  // One shared settlement generator supplies every nearby player, consuming fuel once per cycle.
+  if(generatorCycle%100===0) {
+    try {
+      let fuel=Number(world.getDynamicProperty("apoc_generator_fuel"))||0;
+      if(fuel>0) {
+        const gx=Number(world.getDynamicProperty("apoc_generator_x"));
+        const gy=Number(world.getDynamicProperty("apoc_generator_y"));
+        const gz=Number(world.getDynamicProperty("apoc_generator_z"));
+        const powered=world.getAllPlayers().filter(p=>{
+          const dx=p.location.x-gx,dy=p.location.y-gy,dz=p.location.z-gz;
+          return dx*dx+dy*dy+dz*dz<=400;
+        });
+        if(powered.length>0) {
+          fuel=Math.max(0,fuel-100);
+          world.setDynamicProperty("apoc_generator_fuel",fuel);
+          for(const p of powered) {
+            const needs=getNeeds(p);
+            needs.energy=clamp(needs.energy+3,0,100);
+          }
+        }
+      }
+    } catch {}
+  }
   for (const player of world.getAllPlayers()) {
     const n = getNeeds(player);
     n.ticks++;
@@ -234,22 +263,6 @@ system.runInterval(() => {
       const ambient = ambientTemperature(player);
       const target = nearCampfire(player) ? 36 : ambient;
       n.temperature = clamp(n.temperature + (target - n.temperature) * 0.08, -20, 50);
-      // A player-loaded blast-furnace generator powers nearby recovery while fuel remains.
-      try {
-        let fuel = Number(player.getDynamicProperty("apoc_generator_fuel")) || 0;
-        if (fuel > 0) {
-          const gx = Number(player.getDynamicProperty("apoc_generator_x"));
-          const gy = Number(player.getDynamicProperty("apoc_generator_y"));
-          const gz = Number(player.getDynamicProperty("apoc_generator_z"));
-          const dx = player.location.x-gx, dy = player.location.y-gy, dz = player.location.z-gz;
-          // Fuel is consumed only while the player is close enough to receive power.
-          if (dx*dx+dy*dy+dz*dz <= 400) {
-            fuel = Math.max(0, fuel - 100);
-            player.setDynamicProperty("apoc_generator_fuel", fuel);
-            n.energy = clamp(n.energy+3,0,100);
-          }
-        }
-      } catch {}
       // Close contact with infected raises the contamination meter; it slowly eases when safe.
       if (n.ticks % 200 === 0) {
         try {
