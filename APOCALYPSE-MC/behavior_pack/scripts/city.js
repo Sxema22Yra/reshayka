@@ -424,6 +424,18 @@ world.afterEvents.playerInteractWithEntity.subscribe(({ player, target }) => {
     }
     const lines = ROLE_LINES[role];
     const requirement = QUEST_REQUIREMENTS[role];
+    if(role==="apoc_scientist" && player.getDynamicProperty("apoc_lab_archive")===true &&
+      player.getDynamicProperty("apoc_lab_reported")!==true) {
+      player.setDynamicProperty("apoc_lab_reported",true);
+      const inventory=player.getComponent("minecraft:inventory")?.container;
+      if(inventory) {
+        const leftover=inventory.addItem(new ItemStack("minecraft:emerald",6));
+        if(leftover) { try { player.dimension.spawnItem(leftover,player.location); } catch {} }
+      }
+      player.sendMessage("§dУчёный: §fЭти записи подтверждают, что вспышка началась в исследовательском комплексе. Мы должны найти его.");
+      player.sendMessage("§aНаграда: §f6 изумрудов за восстановленный архив.");
+      return;
+    }
     if (state === 0) {
       player.sendMessage(lines.hello);
       player.sendMessage(lines.task);
