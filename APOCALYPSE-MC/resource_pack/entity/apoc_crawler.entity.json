@@ -1,0 +1,33 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "apoc:crawler",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/apoc_runner"
+      },
+      "geometry": {
+        "default": "geometry.apoc_crawler"
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ],
+      "spawn_egg": {
+        "base_color": "#45513b",
+        "overlay_color": "#202a20"
+      },
+      "animations": {
+        "walk": "animation.apoc_runner.walk",
+        "movement_controller": "controller.animation.apoc_runner"
+      },
+      "scripts": {
+        "animate": [
+          "movement_controller"
+        ]
+      }
+    }
+  }
+}
