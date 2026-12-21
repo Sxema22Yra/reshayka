@@ -50,7 +50,7 @@ app.get('/api/obd/:code',(req,res)=>{const code=normalizeCode(req.params.code);c
 app.post('/api/diagnose',(req,res)=>{
  const {vehicle={},symptoms=[],notes=''}=req.body||{};
  const textInput=[...(Array.isArray(symptoms)?symptoms:[]),notes].join(' ').toLowerCase();
- const foundCodes=[...new Set((String(notes||'')+' '+(Array.isArray(symptoms)?symptoms.join(' '):'')).toUpperCase().match(/\\b[PCBU][0-9A-F]{4}\\b/g)||[])];
+ const foundCodes=[...new Set((String(notes||'')+' '+(Array.isArray(symptoms)?symptoms.join(' '):'')).toUpperCase().match(/\b[PCBU][0-9A-F]{4}\b/g)||[])];
  const decodedCodes=foundCodes.map(code=>({code,...(codes[code]||{title:'Код отсутствует в локальном справочнике',system:'Уточнить по документации производителя',severity:'unknown',causes:['Требуется заводская расшифровка для конкретного автомобиля'],checks:['Сохранить код и freeze frame','Проверить описание в документации производителя']})}));
  const rules=[
   {keys:['не завод','не запуска','стартер крутит','не схватывает'],name:'Двигатель не запускается',checks:['Уточнить: стартер вращает двигатель или нет','Проверить напряжение АКБ и падение напряжения при запуске','Считать DTC двигателя и иммобилайзера','Проверить наличие топлива и разрешение запуска','Проверить синхронизацию коленвала/распредвала и базовые сигналы по схеме'],causes:['Питание или стартерная цепь','Отсутствие топлива или давления','Нет искры/управляющего импульса','Иммобилайзер или синхронизация','Механическая неисправность']},
