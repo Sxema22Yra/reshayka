@@ -57,6 +57,14 @@ app.use((_req, res, next) => {
   next();
 });
 app.use(express.json({ limit: "42mb" }));
+// Всегда отдаём свежую главную страницу, чтобы обновления рекламы не скрывались из-за кеша браузера.
+app.get("/", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Expires", "0");
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
 app.use(express.static(path.join(__dirname, "public"), { etag: true, maxAge: "1h" }));
 
 // Простое ограничение частоты запросов на экземпляр сервера.
