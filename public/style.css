@@ -135,13 +135,20 @@ dialog.photo-viewer::backdrop{background:rgba(9,16,29,.96)}
 }
 .ad-caption {
   display: block;
-  padding: 9px 12px 10px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
   color: #17263b;
   background: #fff;
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: .3px;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: .5px;
   text-align: center;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .ad-banner img {
   display: block;
