@@ -112,13 +112,13 @@ app.post('/api/ai-chat', async (req,res) => {
   const messages = Array.isArray(req.body.messages) ? req.body.messages.slice(-12) : [];
   const vehicle = req.body.vehicle && typeof req.body.vehicle === 'object' ? req.body.vehicle : {};
   if (!messages.length) return res.status(400).json({error:'Добавьте вопрос для диагноста.'});
-  const clean = value => String(value || '').replace(/[\\u0000-\\u001f]/g,' ').slice(0,3000);
+  const clean = value => String(value || '').replace(/[\u0000-\u001f]/g,' ').slice(0,3000);
   const allowed = messages.map(m => ({role:m.role === 'assistant' ? 'assistant' : 'user',content:clean(m.content)})).filter(m=>m.content.trim());
   if (!allowed.length || allowed[allowed.length-1].role !== 'user') return res.status(400).json({error:'Последнее сообщение должно содержать вопрос.'});
-  if (!apiKey) {
+  if (!apiKey || req.body.localOnly === true) {
    const last = allowed[allowed.length-1].content;
    const upper = last.toUpperCase();
-   const foundCodes = [...new Set(upper.match(/\\b[PCBU][0-9A-F]{4}\\b/g) || [])];
+   const foundCodes = [...new Set(upper.match(/\b[PCBU][0-9A-F]{4}\b/g) || [])];
    const decoded = foundCodes.map(code => ({code,...(codes[code] || {title:'Код отсутствует в локальном справочнике',system:'Уточнить по документации производителя',causes:['Нужна заводская расшифровка для конкретного автомобиля'],checks:['Сохранить код и freeze frame','Проверить описание по документации производителя']})}));
    const topics = [
     {keys:['НЕ ЗАВОД','НЕ ЗАПУСК','СТАРТЕР КРУТИТ'],title:'Двигатель не запускается',causes:['Питание или стартерная цепь','Подача топлива','Зажигание или управляющие сигналы','Иммобилайзер или синхронизация'],checks:['Уточнить, вращает ли стартер двигатель','Проверить состояние АКБ и падение напряжения при запуске','Считать DTC двигателя и связанных блоков','Сопоставить давление топлива и сигналы датчиков с документацией']},
@@ -133,7 +133,7 @@ app.post('/api/ai-chat', async (req,res) => {
    if (decoded.length) decoded.forEach(d=>{lines.push(d.code+' — '+d.title+' ('+d.system+'). Возможные причины: '+d.causes.join('; ')+'. Проверки: '+d.checks.join('; ')+'.');});
    if (match) lines.push('Направление: '+match.title+'. Возможные причины: '+match.causes.join('; ')+'. План проверок: '+match.checks.join('; ')+'.'+(match.urgent?' ВАЖНО: '+match.urgent:''));
    if (!decoded.length && !match) lines.push('По этому описанию локальная база пока не находит точного сценария. Уточните: марку, модель, год, двигатель; когда проявляется неисправность; какие индикаторы горят; какие коды OBD-II считаны; какие измерения уже выполнены. Не заменяйте детали только по предположению.');
-   const answer = lines.join('\\n\\n')+'\\n\\nРежим без оплаты API: ответ сформирован локальными правилами и справочником, это не генеративный ИИ. Для более глубокого диалога нужен подключённый API с доступным балансом.';
+   const answer = lines.join('\n\n')+'\n\nРежим без оплаты API: ответ сформирован локальными правилами и справочником, это не генеративный ИИ. Для более глубокого диалога нужен подключённый API с доступным балансом.';
    return res.json({answer,model:'Локальная база AUTO EXPERT',mode:'local',disclaimer:'Предварительная гипотеза. Подтвердите выводы измерениями и документацией производителя.'});
   }
 
