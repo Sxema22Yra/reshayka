@@ -128,11 +128,6 @@ app.post('/api/ai-chat', async (req,res) => {
    return res.json({answer,model:'Локальная база AUTO EXPERT',mode:'local',disclaimer:'Предварительная гипотеза. Подтвердите выводы измерениями и документацией производителя.'});
   }
 
-  const vehicle = req.body.vehicle && typeof req.body.vehicle === 'object' ? req.body.vehicle : {};
-  if (!messages.length) return res.status(400).json({error:'Добавьте вопрос для диагноста.'});
-  const clean = value => String(value || '').replace(/[\u0000-\u001f]/g,' ').slice(0,3000);
-  const allowed = messages.map(m => ({role:m.role === 'assistant' ? 'assistant' : 'user',content:clean(m.content)})).filter(m=>m.content.trim());
-  if (!allowed.length || allowed[allowed.length-1].role !== 'user') return res.status(400).json({error:'Последнее сообщение должно содержать вопрос.'});
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   const now = Date.now();
   const recent = (aiRequestWindow.get(ip)||[]).filter(t=>now-t<60000);
