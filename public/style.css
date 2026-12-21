@@ -120,6 +120,7 @@ dialog.photo-viewer::backdrop{background:rgba(9,16,29,.96)}
 }
 .ad-banner {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   width: fit-content;
@@ -129,8 +130,18 @@ dialog.photo-viewer::backdrop{background:rgba(9,16,29,.96)}
   border: 1px solid #dce4ef;
   border-radius: 14px;
   background: #fff;
-  line-height: 0;
+  line-height: 1.4;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .10);
+}
+.ad-caption {
+  display: block;
+  padding: 9px 12px 10px;
+  color: #17263b;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: .3px;
+  text-align: center;
 }
 .ad-banner img {
   display: block;
