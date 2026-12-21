@@ -96,5 +96,55 @@ app.post('/api/diagnose',(req,res)=>{
  }:{title:'Нужны дополнительные диагностические данные',possibleCauses:['Считать все DTC из связанных электронных блоков','Зафиксировать условия проявления неисправности','Проверить питание, массу и базовые параметры по документации автомобиля'],checks:['Уточнить, когда проявляется проблема: холодный/горячий двигатель, нагрузка, скорость','Считать ошибки всех связанных блоков и сохранить freeze frame','Записать текущие параметры и сравнить с заводскими значениями','Проверить очевидные утечки, разъёмы и повреждения'],priority:'Не определён',warning:'По краткому описанию нельзя достоверно определить причину. Добавьте симптомы и результаты измерений.'};
  res.json({vehicle, ...result, decodedCodes, generatedAt:new Date().toISOString(),disclaimer:'Инструмент помогает составить план проверки, но не заменяет заводскую документацию, измерения и квалифицированное решение специалиста.'});
 });
+const aiRequestWindow = new Map();
+app.post('/api/ai-chat', async (req,res) => {
+ try {
+  const apiKey = process.env.AI_API_KEY || process.env.OPENAI_API_KEY;
+  if (!apiKey) return res.status(503).json({error:'ИИ ещё не подключён. Владелец сайта должен добавить AI_API_KEY в переменные Railway.'});
+  const messages = Array.isArray(req.body.messages) ? req.body.messages.slice(-12) : [];
+  const vehicle = req.body.vehicle && typeof req.body.vehicle === 'object' ? req.body.vehicle : {};
+  if (!messages.length) return res.status(400).json({error:'Добавьте вопрос для диагноста.'});
+  const clean = value => String(value || '').replace(/[\u0000-\u001f]/g,' ').slice(0,3000);
+  const allowed = messages.map(m => ({role:m.role === 'assistant' ? 'assistant' : 'user',content:clean(m.content)})).filter(m=>m.content.trim());
+  if (!allowed.length || allowed[allowed.length-1].role !== 'user') return res.status(400).json({error:'Последнее сообщение должно содержать вопрос.'});
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  const recent = (aiRequestWindow.get(ip)||[]).filter(t=>now-t<60000);
+  if (recent.length >= 8) return res.status(429).json({error:'Слишком много запросов. Подождите минуту и попробуйте снова.'});
+  recent.push(now); aiRequestWindow.set(ip,recent);
+  const carContext = ['Марка: '+clean(vehicle.make),'Модель: '+clean(vehicle.model),'Год: '+clean(vehicle.year),'Двигатель: '+clean(vehicle.engine),'Пробег: '+clean(vehicle.mileage)].filter(x=>!x.endsWith(': ')).join('; ');
+  const systemPrompt = [
+   'Ты AUTO EXPERT AI — технический помощник автомеханика. Отвечай только на русском языке, кратко, структурированно и профессионально.',
+   'Работай как диагностический консультант: сначала уточняй симптомы и условия, затем предлагай несколько гипотез, проверки от простых к сложным и данные, которые нужно измерить.',
+   'Не выдавай гипотезу за установленную неисправность. Для каждой версии указывай, каким измерением или проверкой её подтвердить или исключить.',
+   'Не выдумывай заводские значения, моменты затяжки, распиновки, электрические схемы, сервисные бюллетени, допуски жидкостей или спецификации. Если точное значение зависит от VIN/двигателя/комплектации и у тебя нет проверенного источника, прямо скажи свериться с заводской документацией.',
+   'Не советуй отключать системы безопасности, обходить иммобилайзер, удалять экологические системы, работать с подушками безопасности, топливом высокого давления, высоковольтными системами гибридов/электромобилей или тормозами без квалификации, отключения энергии и заводской процедуры. Для опасных работ направляй к профильному специалисту.',
+   'Если есть признаки риска для безопасности движения (тормоза, рулевое управление, шина/колесо, перегрев, утечка топлива, сильный стук, мигающий Check Engine), сначала укажи прекратить эксплуатацию до проверки.',
+   'Не проси персональные данные клиента. Не запрашивай полный VIN; достаточно марки, модели, года, двигателя и обезличенных симптомов.',
+   'Стандарт ответа: 1) Что известно; 2) Возможные причины (по вероятности, без категоричности); 3) План проверок; 4) Какие данные нужны дальше; 5) Предупреждение по безопасности при необходимости.',
+   'Контекст автомобиля: '+(carContext || 'не указан')
+  ].join('\n');
+  const base = (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/,'');
+  const model = process.env.AI_MODEL || 'gpt-4.1-mini';
+  const controller = new AbortController();
+  const timeout = setTimeout(()=>controller.abort(),45000);
+  let upstream;
+  try {
+   upstream = await fetch(base+'/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+apiKey,'Content-Type':'application/json'},body:JSON.stringify({model,temperature:0.2,max_tokens:1200,messages:[{role:'system',content:systemPrompt},...allowed]}),signal:controller.signal});
+  } finally { clearTimeout(timeout); }
+  const data = await upstream.json().catch(()=>({}));
+  if (!upstream.ok) {
+   console.error('AI provider error:',upstream.status,JSON.stringify(data).slice(0,500));
+   return res.status(502).json({error:upstream.status===401?'Провайдер ИИ отклонил ключ. Проверьте AI_API_KEY.':'Сервис ИИ временно недоступен. Попробуйте позже.'});
+  }
+  const answer = data.choices?.[0]?.message?.content;
+  if (!answer) return res.status(502).json({error:'ИИ вернул пустой ответ. Повторите запрос.'});
+  res.json({answer,model,disclaimer:'Ответ ИИ — диагностическая гипотеза. Подтверждайте её измерениями и документацией производителя.'});
+ } catch (error) {
+  console.error('AI chat failed:',error.name,error.message);
+  res.status(500).json({error:error.name==='AbortError'?'ИИ не успел ответить за 45 секунд. Попробуйте ещё раз.':'Не удалось связаться с сервисом ИИ.'});
+ }
+});
+
 app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
 app.listen(PORT,'0.0.0.0',()=>console.log('AUTO EXPERT запущен на порту '+PORT));
