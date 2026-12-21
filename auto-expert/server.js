@@ -150,7 +150,7 @@ app.post('/api/ai-chat', async (req,res) => {
   const timeout = setTimeout(()=>controller.abort(),45000);
   let upstream;
   try {
-   upstream = await fetch(base+'/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+apiKey,'Content-Type':'application/json'},body:JSON.stringify({model,temperature:0.2,max_tokens:1200,messages:[{role:'system',content:systemPrompt},...allowed]}),signal:controller.signal});
+   upstream = await fetch(base+'/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+apiKey,'Content-Type':'application/json'},body:JSON.stringify({model,reasoning_effort:'low',max_completion_tokens:1200,messages:[{role:'system',content:systemPrompt},...allowed]}),signal:controller.signal});
   } finally { clearTimeout(timeout); }
   const data = await upstream.json().catch(()=>({}));
   if (!upstream.ok) {
