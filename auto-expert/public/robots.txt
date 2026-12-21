@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://auto-expert-production.up.railway.app/sitemap.xml
