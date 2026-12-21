@@ -100,6 +100,12 @@ const aiRequestWindow = new Map();
 app.post('/api/ai-chat', async (req,res) => {
  try {
   const apiKey = process.env.AI_API_KEY || process.env.OPENAI_API_KEY;
+  const messages = Array.isArray(req.body.messages) ? req.body.messages.slice(-12) : [];
+  const vehicle = req.body.vehicle && typeof req.body.vehicle === 'object' ? req.body.vehicle : {};
+  if (!messages.length) return res.status(400).json({error:'Добавьте вопрос для диагноста.'});
+  const clean = value => String(value || '').replace(/[\\u0000-\\u001f]/g,' ').slice(0,3000);
+  const allowed = messages.map(m => ({role:m.role === 'assistant' ? 'assistant' : 'user',content:clean(m.content)})).filter(m=>m.content.trim());
+  if (!allowed.length || allowed[allowed.length-1].role !== 'user') return res.status(400).json({error:'Последнее сообщение должно содержать вопрос.'});
   if (!apiKey) {
    const last = allowed[allowed.length-1].content;
    const upper = last.toUpperCase();
@@ -121,7 +127,7 @@ app.post('/api/ai-chat', async (req,res) => {
    const answer = lines.join('\\n\\n')+'\\n\\nРежим без оплаты API: ответ сформирован локальными правилами и справочником, это не генеративный ИИ. Для более глубокого диалога нужен подключённый API с доступным балансом.';
    return res.json({answer,model:'Локальная база AUTO EXPERT',mode:'local',disclaimer:'Предварительная гипотеза. Подтвердите выводы измерениями и документацией производителя.'});
   }
-  const messages = Array.isArray(req.body.messages) ? req.body.messages.slice(-12) : [];
+
   const vehicle = req.body.vehicle && typeof req.body.vehicle === 'object' ? req.body.vehicle : {};
   if (!messages.length) return res.status(400).json({error:'Добавьте вопрос для диагноста.'});
   const clean = value => String(value || '').replace(/[\u0000-\u001f]/g,' ').slice(0,3000);
